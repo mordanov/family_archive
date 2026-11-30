@@ -225,3 +225,23 @@ class DownloadsOverview(BaseModel):
     history: list[DownloadItemOut]
 
 
+
+
+# ---------- device tokens ----------
+class DeviceTokenCreate(BaseModel):
+    username: str
+    password: str
+    device_name: str = Field(min_length=1, max_length=100)
+
+
+class DeviceTokenCreated(BaseModel):
+    id: int
+    name: str
+    token: str
+
+
+class DeviceTokenOut(_ORM):
+    id: int
+    name: str
+    created_at: datetime
+    last_used_at: datetime | None
