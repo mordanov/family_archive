@@ -29,9 +29,10 @@ async def test_repo_revoke(client):
     async with await _db() as db:
         user = await users_repo.get_by_username(db, "tester")
         row, raw = await repo.create(db, user_id=user.id, name="Old phone")
+        assert await repo.revoke(db, token_id=row.id, user_id=user.id + 999) is False
+        assert await repo.get_active(db, raw) is not None
         assert await repo.revoke(db, token_id=row.id, user_id=user.id) is True
         assert await repo.get_active(db, raw) is None
-        assert await repo.revoke(db, token_id=row.id, user_id=user.id + 999) is False
 
 
 async def _create_token(client, name="Test phone") -> dict:
@@ -75,3 +76,52 @@ async def test_list_and_revoke_device_tokens(auth_client):
 
     r = await auth_client.delete(f"/api/v1/auth/device-tokens/{created['id']}", headers=HDR)
     assert r.status_code == 404
+
+
+async def test_bearer_authenticates(client):
+    token = (await _create_token(client))["token"]
+    r = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 200
+    assert r.json()["username"] == "tester"
+
+
+async def test_invalid_bearer_rejected(client):
+    r = await client.get("/api/v1/auth/me", headers={"Authorization": "Bearer nope"})
+    assert r.status_code == 401
+
+
+async def test_revoked_bearer_rejected(auth_client):
+    created = await _create_token(auth_client)
+    await auth_client.delete(f"/api/v1/auth/device-tokens/{created['id']}", headers=HDR)
+    r = await auth_client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {created['token']}"})
+    assert r.status_code == 401
+
+
+async def test_cookie_requests_still_require_csrf(auth_client):
+    r = await auth_client.post("/api/v1/folders", json={"parent_id": 1, "name": "csrf-check"})
+    assert r.status_code == 403
+
+
+async def test_acceptance_upload_via_bearer_without_csrf(client):
+    """Walking-skeleton acceptance: device token -> init -> part -> complete -> file in folder."""
+    token = (await _create_token(client))["token"]
+    auth = {"Authorization": f"Bearer {token}"}
+    body = b"hello from android"
+
+    init = await client.post(
+        "/api/v1/uploads",
+        json={"folder_id": 1, "filename": "bearer-skeleton.txt", "size_bytes": len(body), "content_type": "text/plain"},
+        headers=auth,
+    )
+    assert init.status_code == 200, init.text
+    up = init.json()["upload"]
+
+    r = await client.put(f"/api/v1/uploads/{up['id']}/parts/1", content=body,
+                         headers={**auth, "Content-Type": "application/octet-stream"})
+    assert r.status_code == 200, r.text
+
+    done = await client.post(f"/api/v1/uploads/{up['id']}/complete", headers=auth)
+    assert done.status_code == 200, done.text
+
+    listing = await client.get("/api/v1/folders/1/children", headers=auth)
+    assert "bearer-skeleton.txt" in {f["name"] for f in listing.json()["files"]}
