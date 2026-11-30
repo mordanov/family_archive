@@ -46,6 +46,19 @@ cd backend && pip install -r requirements-dev.txt && pytest
 cd frontend && npm install && npm test
 ```
 
+## Android app (`android/`)
+Uploads photos/videos and shared files from family phones. See
+[design spec](./docs/superpowers/specs/2026-12-01-android-uploader-design.md).
+
+Requires JDK 17 and Android SDK 35 (or Android Studio).
+```bash
+cd android
+./gradlew testDebugUnitTest      # unit tests
+./gradlew :app:installDebug      # install on a connected phone
+```
+The app signs in with username/password and receives a revocable device token
+(`POST /api/v1/auth/device-tokens`); all further requests use `Authorization: Bearer`.
+
 ## Documentation 
 See [`docs/`](./docs/README.md):
 - [Business overview](./docs/01-business-overview.md) — what & why for non-engineers.
