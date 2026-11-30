@@ -1,0 +1,36 @@
+package com.familyarchive.uploader.queue
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+object UploadStatus {
+    const val PENDING = "PENDING"
+    const val UPLOADING = "UPLOADING"
+    const val DONE = "DONE"
+    const val SKIPPED = "SKIPPED"
+    const val FAILED = "FAILED"
+}
+
+object UploadSource {
+    const val AUTO = "AUTO"
+    const val SHARE = "SHARE"
+}
+
+@Entity(tableName = "upload_items", indices = [Index(value = ["media_id"], unique = true)])
+data class UploadItem(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "media_id") val mediaId: Long? = null,
+    val uri: String,
+    val name: String,
+    val size: Long,
+    val mime: String,
+    val source: String,
+    @ColumnInfo(name = "folder_id") val folderId: Long,
+    val status: String = UploadStatus.PENDING,
+    @ColumnInfo(name = "upload_id") val uploadId: String? = null,
+    val attempts: Int = 0,
+    val error: String? = null,
+    @ColumnInfo(name = "created_at") val createdAt: Long = System.currentTimeMillis(),
+)
