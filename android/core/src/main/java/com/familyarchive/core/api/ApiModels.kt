@@ -101,3 +101,10 @@ data class PairingPollResultDto(
 
 @Serializable
 data class StreamUrlDto(val url: String, @SerialName("expires_at") val expiresAt: String)
+
+/** A page of `/media/recent` (cursor-paged) or `/media/random` (always `next_cursor = null`). */
+@Serializable
+data class MediaPageDto(
+    val files: List<FileDto>,
+    @SerialName("next_cursor") val nextCursor: String? = null,
+)

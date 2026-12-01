@@ -43,4 +43,12 @@ interface ArchiveApi {
 
     @GET("files/{id}/stream-url")
     suspend fun streamUrl(@Path("id") fileId: Long): StreamUrlDto
+
+    /** Newest images/videos across all folders; [cursor] = the previous page's `next_cursor`. */
+    @GET("media/recent")
+    suspend fun recentMedia(@Query("cursor") cursor: String? = null, @Query("limit") limit: Int = 60): MediaPageDto
+
+    /** Random images (never videos) for the photo frame. */
+    @GET("media/random")
+    suspend fun randomMedia(@Query("count") count: Int = 50): MediaPageDto
 }

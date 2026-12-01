@@ -101,4 +101,36 @@ class TvEndpointsTest {
         assertEquals("https://s3.example/b/k?X-Amz-Signature=abc", stream.url)
         assertEquals("2026-12-01T16:00:00Z", stream.expiresAt)
     }
+
+    private val beachJson = """{"id":11,"uuid":"00000000-0000-0000-0000-000000000011","folder_id":3,"name":"beach.jpg",""" +
+        """"size_bytes":2048,"content_type":"image/jpeg","has_thumbnail":true,"has_poster":false,""" +
+        """"created_at":"2026-01-02T03:04:05Z","updated_at":"2026-01-02T03:04:05Z","tags":[]}"""
+
+    @Test
+    fun recentMediaPagesWithTheCursor() = runTest {
+        server.enqueue(json("""{"files":[$beachJson],"next_cursor":"c2"}"""))
+        server.enqueue(json("""{"files":[],"next_cursor":null}"""))
+
+        val first = api.recentMedia()
+        val second = api.recentMedia(cursor = "c2")
+
+        assertEquals("/api/v1/media/recent?limit=60", server.takeRequest().path)
+        assertEquals("/api/v1/media/recent?cursor=c2&limit=60", server.takeRequest().path)
+        assertEquals(listOf("beach.jpg"), first.files.map { it.name })
+        assertEquals(3L, first.files.single().folderId)
+        assertEquals("c2", first.nextCursor)
+        assertTrue(second.files.isEmpty())
+        assertNull(second.nextCursor)
+    }
+
+    @Test
+    fun randomMediaAsksForFiftyImages() = runTest {
+        server.enqueue(json("""{"files":[$beachJson],"next_cursor":null}"""))
+
+        val page = api.randomMedia()
+
+        assertEquals("/api/v1/media/random?count=50", server.takeRequest().path)
+        assertEquals(listOf(11L), page.files.map { it.id })
+        assertNull(page.nextCursor)
+    }
 }
