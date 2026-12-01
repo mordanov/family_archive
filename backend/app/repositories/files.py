@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
-from sqlalchemy import and_, func, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -132,3 +132,35 @@ async def mark_thumbnail(db: AsyncSession, file_id: int, *, has_thumb: bool = Fa
     if values:
         await db.execute(update(File).where(File.id == file_id).values(**values))
 
+
+def _is_media():
+    ct = func.lower(File.content_type)
+    return or_(ct.like("image/%"), ct.like("video/%"))
+
+
+async def list_recent_media(
+    db: AsyncSession, *, limit: int, before: tuple[datetime, int] | None = None
+) -> list[File]:
+    """Non-deleted images and videos, newest created_at first (ties: higher id first), strictly after `before`."""
+    q = (
+        select(File)
+        .options(selectinload(File.tags))
+        .where(File.deleted_at.is_(None), _is_media())
+    )
+    if before is not None:
+        ts, row_id = before
+        q = q.where(or_(File.created_at < ts, and_(File.created_at == ts, File.id < row_id)))
+    q = q.order_by(File.created_at.desc(), File.id.desc()).limit(limit)
+    res = await db.execute(q)
+    return list(res.scalars())
+
+
+async def random_images(db: AsyncSession, *, count: int) -> list[File]:
+    res = await db.execute(
+        select(File)
+        .options(selectinload(File.tags))
+        .where(File.deleted_at.is_(None), func.lower(File.content_type).like("image/%"))
+        .order_by(func.random())
+        .limit(count)
+    )
+    return list(res.scalars())

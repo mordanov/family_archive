@@ -9,6 +9,7 @@ from app.api.v1 import (
     files,
     folders,
     health,
+    media,
     previews,
     shares,
     tags,
@@ -31,3 +32,4 @@ api_router.include_router(trash.router, prefix="/trash", tags=["trash"])
 api_router.include_router(audit.router, prefix="/audit", tags=["audit"])
 api_router.include_router(downloads.router, prefix="/downloads", tags=["downloads"])
 api_router.include_router(devices.router, prefix="/devices", tags=["devices"])
+api_router.include_router(media.router, prefix="/media", tags=["media"])
