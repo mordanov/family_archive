@@ -56,6 +56,11 @@ cd android
 ./gradlew testDebugUnitTest      # unit tests
 ./gradlew :app:installDebug      # install on a connected phone
 ```
+**Install without a cable:** in the web app tap the phone icon in the top bar — it downloads
+`/android/family-archive-uploader.apk`. CI (`build-deploy.yml`) builds it on every push to `main`
+(`versionCode` = run number) and bakes it into the frontend image. All builds are signed with the
+committed `android/app/debug.keystore`, so a newer APK installs over the old one.
+
 The app signs in with username/password and receives a revocable device token
 (`POST /api/v1/auth/device-tokens`); all further requests use `Authorization: Bearer`.
 

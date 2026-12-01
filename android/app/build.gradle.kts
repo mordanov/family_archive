@@ -14,8 +14,20 @@ android {
         applicationId = "com.familyarchive.uploader"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI passes the run number so each published APK installs as an update.
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
+        versionName = "0.2.${versionCode}"
+    }
+
+    signingConfigs {
+        // Committed key (not a secret): every build — local or CI — has the same signature,
+        // so a newer APK downloaded from the web app installs over the old one.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildFeatures { compose = true }

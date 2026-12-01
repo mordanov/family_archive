@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { LogOut, User as UserIcon, Trash2, Archive, Download, LayoutGrid, List } from 'lucide-react'
+import { LogOut, User as UserIcon, Trash2, Archive, Download, LayoutGrid, List, Smartphone } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { authApi } from '@/api/auth'
@@ -55,6 +55,14 @@ export function Topbar() {
             </span>
           )}
         </Link>
+        <a
+          href="/android/family-archive-uploader.apk"
+          download
+          className="rounded p-2 text-ink-muted hover:bg-surface-muted"
+          title={t('navigation.androidApp')}
+        >
+          <Smartphone size={18} />
+        </a>
         <Link to="/trash" className="rounded p-2 text-ink-muted hover:bg-surface-muted" title={t('navigation.trash')}>
           <Trash2 size={18} />
         </Link>

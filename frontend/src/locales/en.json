@@ -35,7 +35,8 @@
     "newFolder": "New folder",
     "upload": "Upload",
     "list": "List",
-    "grid": "Grid"
+    "grid": "Grid",
+    "androidApp": "Download Android app"
   },
   "downloads": {
     "title": "Downloads",

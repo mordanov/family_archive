@@ -41,6 +41,9 @@ self.addEventListener('fetch', (event) => {
   // Навигационные запросы (index.html) — всегда сеть, кеш только как fallback офлайн.
   // Это критично: после деплоя с новыми хешами ассетов SW не должен отдавать
   // устаревший index.html, иначе браузер получит 404 на старые *.js/*.css файлы.
+  // APK download: bypass the SW entirely (large, must never be served stale).
+  if (url.pathname.startsWith('/android/')) return
+
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)

@@ -54,3 +54,4 @@ frontend/node_modules/
 
 # Ruff
 .ruff_cache/
+frontend/public/android/

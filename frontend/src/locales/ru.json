@@ -35,7 +35,8 @@
     "newFolder": "Новая папка",
     "upload": "Загрузить",
     "list": "Список",
-    "grid": "Сетка"
+    "grid": "Сетка",
+    "androidApp": "Скачать Android-приложение"
   },
   "downloads": {
     "title": "Скачивания",
