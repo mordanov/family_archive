@@ -22,7 +22,7 @@ interface UploadQueue {
     @Query("UPDATE upload_items SET attempts = attempts + 1, error = :error WHERE id = :id")
     suspend fun recordAttempt(id: Long, error: String)
 
-    @Query("UPDATE upload_items SET status = 'PENDING', attempts = 0, error = NULL WHERE id = :id AND status = 'FAILED'")
+    @Query("UPDATE upload_items SET status = 'PENDING', attempts = 0, error = NULL, upload_id = NULL WHERE id = :id AND status = 'FAILED'")
     suspend fun retry(id: Long)
 
     @Query("SELECT * FROM upload_items WHERE id = :id")

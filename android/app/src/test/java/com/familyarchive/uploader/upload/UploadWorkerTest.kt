@@ -238,4 +238,18 @@ class UploadWorkerTest {
         assertEquals(UploadStatus.SKIPPED, db.uploadQueue().get(shared)!!.status)
         assertEquals(UploadStatus.PENDING, db.uploadQueue().get(auto)!!.status)
     }
+
+    @Test
+    fun manualRetryClearsUploadIdSoNextRunStartsFreshInit() = runTest {
+        val id = enqueueFile("hello")
+        val queue = db.uploadQueue()
+        queue.markUploading(id, "stale-upload")
+        queue.markFailed(id, "boom")
+
+        queue.retry(id)
+
+        val item = queue.get(id)!!
+        assertEquals(UploadStatus.PENDING, item.status)
+        assertEquals(null, item.uploadId)
+    }
 }

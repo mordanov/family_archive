@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 import uuid as uuid_lib
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -31,11 +32,13 @@ async def _rename_target(db: AsyncSession, folder_id: int, name: str, size_bytes
         n += 1
 
 
-async def _first_free_name(db: AsyncSession, folder_id: int, name: str) -> str:
-    n = 1
-    while await files_repo.get_by_name(db, folder_id, numbered_name(name, n)) is not None:
-        n += 1
-    return numbered_name(name, n)
+_FOLDER_NAMES_LOCK_NS = 0x46414E4D  # "FANM": advisory-lock namespace for per-folder name choice
+
+
+async def _lock_folder_names(db: AsyncSession, folder_id: int) -> None:
+    """Serialize rename-mode name choice per folder until the transaction ends."""
+    await db.execute(text("SELECT pg_advisory_xact_lock(:ns, :folder_id)"),
+                     {"ns": _FOLDER_NAMES_LOCK_NS, "folder_id": folder_id})
 
 
 async def init_upload(
@@ -57,6 +60,7 @@ async def init_upload(
     name = sanitize_name(filename)
 
     if on_conflict == "rename":
+        await _lock_folder_names(db, folder.id)
         name, duplicate = await _rename_target(db, folder.id, name, size_bytes)
         if duplicate is not None:
             return {"action": "skipped", "file": duplicate}
@@ -121,16 +125,24 @@ async def receive_part(
 
 async def complete_upload(db: AsyncSession, *, upload_id: uuid_lib.UUID, user_id: int, ip: str | None):
     up = await uploads_repo.get(db, upload_id, user_id=user_id)
-    if up.status == "completed":
-        raise Conflict("Already completed")
+    if up.status in ("completed", "aborted"):
+        raise Conflict(f"Upload already {up.status}")
     parts = sorted(up.parts, key=lambda p: p.part_number)
     if len(parts) != up.total_parts:
         raise Conflict(f"Missing parts: have {len(parts)}, need {up.total_parts}")
-    await object_store.complete_multipart(up.s3_key, up.s3_upload_id, [(p.part_number, p.etag) for p in parts])
     name = up.filename
     if up.on_conflict == "rename":
-        # Another upload may have taken the name since init (two phones, same file name).
-        name = await _first_free_name(db, up.folder_id, name)
+        # Another upload may have taken the name since init (two phones, or the same file queued twice).
+        # Lock before touching S3 so concurrent completes can't pick the same name.
+        await _lock_folder_names(db, up.folder_id)
+        name, duplicate = await _rename_target(db, up.folder_id, up.filename, up.size_bytes)
+        if duplicate is not None:
+            await object_store.abort_multipart(up.s3_key, up.s3_upload_id)
+            await uploads_repo.mark_status(db, up, "aborted")
+            await audit_repo.log(db, user_id=user_id, action="upload_skip_duplicate", entity_type="file",
+                                 entity_id=duplicate.id, extra={"upload_id": str(up.id)}, ip=ip)
+            return duplicate
+    await object_store.complete_multipart(up.s3_key, up.s3_upload_id, [(p.part_number, p.etag) for p in parts])
     file = await files_repo.create(
         db,
         folder_id=up.folder_id,

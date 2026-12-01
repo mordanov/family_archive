@@ -85,3 +85,13 @@ async def test_rename_rechecks_name_at_complete(auth_client):
     assert a["upload"]["filename"] == b["upload"]["filename"] == "WA0001.jpg"
     assert (await _finish(auth_client, a["upload"], b"a"))["name"] == "WA0001.jpg"
     assert (await _finish(auth_client, b["upload"], b"bb"))["name"] == "WA0001 (2).jpg"
+
+
+async def test_rename_skips_identical_duplicate_at_complete(auth_client):
+    """The same file is queued twice and both inits pass before either completes."""
+    folder = await _folder(auth_client)
+    a = await _init(auth_client, folder, "IMG.jpg", b"same", "rename")
+    b = await _init(auth_client, folder, "IMG.jpg", b"same", "rename")
+    assert (await _finish(auth_client, a["upload"], b"same"))["name"] == "IMG.jpg"
+    assert (await _finish(auth_client, b["upload"], b"same"))["name"] == "IMG.jpg"
+    assert await _names(auth_client, folder) == [("IMG.jpg", 4)]
