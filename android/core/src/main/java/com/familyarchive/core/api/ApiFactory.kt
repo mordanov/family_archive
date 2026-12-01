@@ -22,11 +22,15 @@ object ApiFactory {
             .writeTimeout(2, TimeUnit.MINUTES)
             .readTimeout(2, TimeUnit.MINUTES)
             .build()
-        return Retrofit.Builder()
+        return create(baseUrl, client)
+    }
+
+    /** For callers that manage auth themselves (the TV adds the token only for the archive host). */
+    fun create(baseUrl: String, client: OkHttpClient): ArchiveApi =
+        Retrofit.Builder()
             .baseUrl(baseUrl)
             .client(client)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(ArchiveApi::class.java)
-    }
 }

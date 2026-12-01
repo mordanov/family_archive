@@ -46,6 +46,11 @@ data class FileDto(
     @SerialName("folder_id") val folderId: Long,
     val name: String,
     @SerialName("size_bytes") val sizeBytes: Long,
+    // Defaults keep older/partial payloads decodable; the server always sends them (FileOut).
+    @SerialName("content_type") val contentType: String = "",
+    @SerialName("has_thumbnail") val hasThumbnail: Boolean = false,
+    @SerialName("has_poster") val hasPoster: Boolean = false,
+    @SerialName("created_at") val createdAt: String? = null,
 )
 
 @Serializable
@@ -58,7 +63,41 @@ data class UploadCompleteDto(val file: FileDto)
 data class FolderDto(val id: Long, @SerialName("parent_id") val parentId: Long? = null, val name: String)
 
 @Serializable
-data class FolderListingDto(val folders: List<FolderDto>, val files: List<FileDto>)
+data class FolderListingDto(
+    val folders: List<FolderDto>,
+    val files: List<FileDto>,
+    @SerialName("next_cursor") val nextCursor: String? = null,
+)
 
 @Serializable
 data class FolderCreateDto(@SerialName("parent_id") val parentId: Long, val name: String)
+
+const val DEVICE_KIND_TV = "tv"
+
+@Serializable
+data class PairingCreateDto(
+    @SerialName("device_name") val deviceName: String,
+    @SerialName("device_kind") val deviceKind: String,
+)
+
+@Serializable
+data class PairingCreatedDto(
+    @SerialName("pairing_id") val pairingId: String,
+    val code: String,
+    @SerialName("poll_secret") val pollSecret: String,
+    @SerialName("expires_at") val expiresAt: String,
+    @SerialName("poll_interval") val pollInterval: Int = 3,
+)
+
+@Serializable
+data class PairingPollDto(@SerialName("poll_secret") val pollSecret: String)
+
+/** 200 carries the token; 202 (`{"status":"pending"}`) decodes with both fields null. */
+@Serializable
+data class PairingPollResultDto(
+    val token: String? = null,
+    @SerialName("device_token_id") val deviceTokenId: Long? = null,
+)
+
+@Serializable
+data class StreamUrlDto(val url: String, @SerialName("expires_at") val expiresAt: String)
