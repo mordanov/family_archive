@@ -24,6 +24,8 @@ dependencies {
     api(libs.serialization.json)
     implementation(libs.retrofit.kotlinx)
     implementation(libs.security.crypto)
+    implementation(libs.core.ktx)
+    implementation(libs.coroutines.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)

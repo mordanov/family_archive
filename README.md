@@ -61,6 +61,12 @@ cd android
 `main` (`versionCode` = run number) and bakes both into the frontend image. All builds are signed with the
 committed `android/app/debug.keystore`, so a newer APK installs over the old one.
 
+**Self-update.** On every start both apps read `/android/version.json` from their server (the phone only
+while signed in; an unpaired TV uses the default server). If the published `version_code`/`tv_version_code`
+is newer, they offer "Update", download the APK and open the system installer. The first time, Android asks
+to allow "Install unknown apps" for Family Archive. Builds without self-update (before it existed) must be
+updated by hand once.
+
 The app signs in with username/password and receives a revocable device token
 (`POST /api/v1/auth/device-tokens`); all further requests use `Authorization: Bearer`.
 

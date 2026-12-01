@@ -51,12 +51,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
+                    UpdateDialog(graph.updates)
                     if (loggedIn) {
                         AppScreens(graph, shareNotReady) { shareNotReady = false }
                     } else {
                         LoginScreen(graph) {
                             loggedIn = true
                             graph.applySettings()
+                            graph.updates.check(graph.tokenStore.serverUrl)
                         }
                     }
                 }
@@ -72,6 +74,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         loggedIn = graph.auth.isLoggedIn
+        if (loggedIn) graph.updates.check(graph.tokenStore.serverUrl)
     }
 
     companion object {

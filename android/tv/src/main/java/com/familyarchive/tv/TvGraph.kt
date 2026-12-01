@@ -7,6 +7,8 @@ import coil.ImageLoader
 import com.familyarchive.core.api.ApiFactory
 import com.familyarchive.core.auth.EncryptedTokenStore
 import com.familyarchive.core.auth.TokenStore
+import com.familyarchive.core.update.AppKind
+import com.familyarchive.core.update.updateController
 import com.familyarchive.tv.auth.SessionManager
 import com.familyarchive.tv.auth.SharedPrefsProfileStore
 import com.familyarchive.tv.data.TvDatabase
@@ -35,6 +37,9 @@ class TvGraph(context: Context) {
 
     /** Work that must finish even when its screen is gone (saving a resume position on Back). */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Newer app releases published next to the archive. */
+    val updates = updateController(context, AppKind.TV, appScope)
 
     private val db = Room.databaseBuilder(context.applicationContext, TvDatabase::class.java, "tv.db").build()
     val positions = PlaybackPositions(db.playbackPositions())

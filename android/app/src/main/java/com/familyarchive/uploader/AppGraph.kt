@@ -31,6 +31,11 @@ import com.familyarchive.uploader.upload.UploadDeps
 import com.familyarchive.uploader.upload.UploadEvents
 import com.familyarchive.uploader.upload.UploadScheduler
 import com.familyarchive.uploader.upload.Uploader
+import com.familyarchive.core.update.AppKind
+import com.familyarchive.core.update.updateController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import java.io.File
 import java.io.FileNotFoundException
 
@@ -44,6 +49,8 @@ class AppGraph(private val context: Context) {
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_MEDIA_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
     }
+    /** Newer app releases published next to the archive (checked while signed in). */
+    val updates = updateController(context, AppKind.PHONE, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     private val scanner = AutoScanner(settings, media, queue)
     val shareImporter = ShareImporter(context.contentResolver, File(context.filesDir, "shared"), queue)
 

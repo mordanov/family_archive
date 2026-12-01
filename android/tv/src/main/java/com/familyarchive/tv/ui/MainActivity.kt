@@ -4,11 +4,26 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.familyarchive.tv.TvApp
+import com.familyarchive.tv.TvGraph
+import com.familyarchive.tv.pairing.DEFAULT_SERVER_URL
 
 class MainActivity : ComponentActivity() {
+    private lateinit var graph: TvGraph
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val graph = (application as TvApp).graph
-        setContent { TvTheme { TvRoot(graph) } }
+        graph = (application as TvApp).graph
+        setContent {
+            TvTheme {
+                TvRoot(graph)
+                UpdateDialog(graph.updates)
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // version.json is public, so a TV that is not paired yet also gets updates.
+        graph.updates.check(graph.tokens.serverUrl ?: DEFAULT_SERVER_URL)
     }
 }
