@@ -25,19 +25,29 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyarchive.uploader.AppGraph
+import com.familyarchive.uploader.media.hasFullMediaAccess
 import com.familyarchive.uploader.queue.UploadItem
 import com.familyarchive.uploader.queue.UploadStatus
 import kotlinx.coroutines.launch
 
-private fun readMediaPermission() =
-    if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
+private const val FULL_ACCESS_NEEDED =
+    "Auto-upload needs access to all photos and videos. Choose \"Allow all\" when asked (or in app settings)."
 
 private fun autoUploadPermissions(): Array<String> =
-    if (Build.VERSION.SDK_INT >= 33) {
+    if (Build.VERSION.SDK_INT >= 34) {
+        // Requesting USER_SELECTED too lets Android 14+ offer partial access instead of mapping it to a denial.
+        arrayOf(
+            Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO,
+            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+            Manifest.permission.ACCESS_MEDIA_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
+        )
+    } else if (Build.VERSION.SDK_INT >= 33) {
         arrayOf(
             Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO,
             Manifest.permission.ACCESS_MEDIA_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
@@ -58,14 +68,23 @@ fun HomeScreen(graph: AppGraph, onPickFolder: () -> Unit, onPickAlbums: () -> Un
     val albums = remember { settings.albums().map { it.name } }
     val recent by remember { graph.queue.observeRecent() }.collectAsStateWithLifecycle(initialValue = emptyList())
 
-    val askPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        if (granted[readMediaPermission()] == true) {
+    val context = LocalContext.current
+    var fullAccess by remember { mutableStateOf(hasFullMediaAccess(context)) }
+    // Access can be changed in system settings while we are in the background.
+    LifecycleResumeEffect(Unit) {
+        fullAccess = hasFullMediaAccess(context)
+        onPauseOrDispose {}
+    }
+
+    val askPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        fullAccess = hasFullMediaAccess(context)
+        if (fullAccess) {
             settings.autoUploadEnabled = true
             auto = true
             message = null
             graph.applySettings()
-        } else {
-            message = "Allow access to all photos and videos to upload them automatically."
+        } else if (!auto) {
+            message = FULL_ACCESS_NEEDED
         }
     }
 
@@ -89,6 +108,10 @@ fun HomeScreen(graph: AppGraph, onPickFolder: () -> Unit, onPickAlbums: () -> Un
         OutlinedButton(onClick = onPickFolder) { Text("Choose folder") }
         Text("Albums: " + if (albums.isEmpty()) "none" else albums.joinToString(", "))
         OutlinedButton(onClick = onPickAlbums) { Text("Choose albums") }
+        if (auto && !fullAccess) {
+            Text(FULL_ACCESS_NEEDED, color = MaterialTheme.colorScheme.error)
+            OutlinedButton(onClick = { askPermissions.launch(autoUploadPermissions()) }) { Text("Allow access") }
+        }
         if (auto && folder == null) Text("Choose a folder to start uploading.", color = MaterialTheme.colorScheme.error)
         if (auto && albums.isEmpty()) Text("Choose at least one album.", color = MaterialTheme.colorScheme.error)
         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }

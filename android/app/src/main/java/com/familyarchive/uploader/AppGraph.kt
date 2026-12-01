@@ -17,6 +17,7 @@ import com.familyarchive.uploader.media.AutoScanner
 import com.familyarchive.uploader.media.AutoUploadScheduler
 import com.familyarchive.uploader.media.MediaQuery
 import com.familyarchive.uploader.media.MediaStoreQuery
+import com.familyarchive.uploader.media.hasFullMediaAccess
 import com.familyarchive.uploader.queue.AppDatabase
 import com.familyarchive.uploader.queue.UploadItem
 import com.familyarchive.uploader.queue.UploadQueue
@@ -77,6 +78,8 @@ class AppGraph(private val context: Context) {
     /** Run by MediaScanWorker. Returns false when auto-upload is off (stop watching MediaStore). */
     suspend fun scanAndUpload(): Boolean {
         if (!settings.autoUploadEnabled) return false
+        // Access reduced to "Select photos" (or revoked): keep watching, the home screen asks for it again.
+        if (!hasFullMediaAccess(context)) return true
         scanner.scan()
         if (queue.countRemaining(UploadSource.AUTO) > 0) kickAuto()
         return true
