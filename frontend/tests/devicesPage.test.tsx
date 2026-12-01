@@ -141,6 +141,14 @@ describe('DevicesPage', () => {
     )
   })
 
+  it('links the TV app APK next to the pairing form', async () => {
+    renderPage()
+    await screen.findByText('Pixel 8')
+    const link = screen.getByRole('link', { name: 'Download the TV app (APK)' })
+    expect(link).toHaveAttribute('href', '/android/family-archive-tv.apk')
+    expect(link).toHaveAttribute('download')
+  })
+
   it('revokes a device only after confirmation', async () => {
     renderPage()
     await screen.findByText('Living room TV')

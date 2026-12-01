@@ -7,6 +7,7 @@ import { devicesApi } from '@/api/devices'
 import { HttpError } from '@/api/client'
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog'
 import { mapErrorToI18n } from '@/i18n/errors'
+import { TV_APK_URL } from '@/lib/apk'
 import { formatDateTime } from '@/lib/formatters'
 import type { Device } from '@/types/api'
 
@@ -77,6 +78,12 @@ export function DevicesPage() {
             {t('devices.connect')}
           </button>
         </form>
+        <p className="text-xs text-ink-muted">
+          <a href={TV_APK_URL} download className="text-accent underline">
+            {t('devices.tvApk')}
+          </a>{' '}
+          — {t('devices.tvApkHint')}
+        </p>
       </section>
 
       <section className="space-y-2">

@@ -37,6 +37,7 @@
     "list": "List",
     "grid": "Grid",
     "androidApp": "Download Android app",
+    "tvApp": "Download Android TV app",
     "devices": "Devices"
   },
   "downloads": {
@@ -68,6 +69,8 @@
     "connectHint": "Enter the 6-digit code shown on the TV screen.",
     "codeLabel": "Code",
     "connect": "Connect",
+    "tvApk": "Download the TV app (APK)",
+    "tvApkHint": "Copy it to a USB stick and open it on the TV with a file manager to install.",
     "connected": "Connected: {{name}}",
     "codeNotFound": "Code not found or expired. Check the TV for a new code.",
     "listTitle": "Family devices",

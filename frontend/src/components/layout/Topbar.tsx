@@ -1,9 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { LogOut, User as UserIcon, Trash2, Archive, Download, LayoutGrid, List, Smartphone, MonitorSmartphone } from 'lucide-react'
+import { LogOut, User as UserIcon, Trash2, Archive, Download, LayoutGrid, List, Smartphone, MonitorSmartphone, Tv } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { authApi } from '@/api/auth'
 import { downloadsApi } from '@/api/downloads'
+import { PHONE_APK_URL, TV_APK_URL } from '@/lib/apk'
 import { useUI } from '@/stores/uiStore'
 import { LanguageSwitcher } from './LanguageSwitcher'
 
@@ -63,12 +64,20 @@ export function Topbar() {
           <MonitorSmartphone size={18} />
         </Link>
         <a
-          href="/android/family-archive-uploader.apk"
+          href={PHONE_APK_URL}
           download
           className="rounded p-2 text-ink-muted hover:bg-surface-muted"
           title={t('navigation.androidApp')}
         >
           <Smartphone size={18} />
+        </a>
+        <a
+          href={TV_APK_URL}
+          download
+          className="rounded p-2 text-ink-muted hover:bg-surface-muted"
+          title={t('navigation.tvApp')}
+        >
+          <Tv size={18} />
         </a>
         <Link to="/trash" className="rounded p-2 text-ink-muted hover:bg-surface-muted" title={t('navigation.trash')}>
           <Trash2 size={18} />
