@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.SuccessResult
@@ -45,30 +48,34 @@ fun PhotoFrameScreen(api: ArchiveApi, streamUrls: StreamUrls) {
     val frame = remember(api) { PhotoFrame(api) }
     var slide by remember { mutableStateOf<FrameSlide?>(null) }
     var message by remember { mutableStateOf("Loading…") }
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    LaunchedEffect(frame) {
-        while (true) {
-            val wait = try {
-                val file = frame.next()
-                if (file == null) {
-                    message = "No photos in the archive yet"
-                    FRAME_MS
-                } else {
-                    val url = streamUrls.forFile(file.id)
-                    if (context.imageLoader.execute(fullHdRequest(context, url)) is SuccessResult) {
-                        slide = FrameSlide(file.id, url)
+    // Pause while stopped (Home, dream ended) so we don't keep fetching and decoding in the background.
+    LaunchedEffect(frame, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val wait = try {
+                    val file = frame.next()
+                    if (file == null) {
+                        message = "No photos in the archive yet"
                         FRAME_MS
                     } else {
-                        SKIP_MS
+                        val url = streamUrls.forFile(file.id)
+                        if (context.imageLoader.execute(fullHdRequest(context, url)) is SuccessResult) {
+                            slide = FrameSlide(file.id, url)
+                            FRAME_MS
+                        } else {
+                            SKIP_MS
+                        }
                     }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    message = errorMessage(e)
+                    FRAME_MS
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                message = errorMessage(e)
-                FRAME_MS
+                delay(wait)
             }
-            delay(wait)
         }
     }
 
