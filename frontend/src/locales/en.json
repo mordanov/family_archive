@@ -36,7 +36,8 @@
     "upload": "Upload",
     "list": "List",
     "grid": "Grid",
-    "androidApp": "Download Android app"
+    "androidApp": "Download Android app",
+    "devices": "Devices"
   },
   "downloads": {
     "title": "Downloads",
@@ -59,6 +60,32 @@
     "status_completed": "Completed",
     "status_aborted": "Aborted",
     "status_error": "Error"
+  },
+  "devices": {
+    "title": "Devices",
+    "subtitle": "Phones and TVs of the whole family that are signed in to the archive.",
+    "connectTitle": "Connect a TV",
+    "connectHint": "Enter the 6-digit code shown on the TV screen.",
+    "codeLabel": "Code",
+    "connect": "Connect",
+    "connected": "Connected: {{name}}",
+    "codeNotFound": "Code not found or expired. Check the TV for a new code.",
+    "listTitle": "Family devices",
+    "empty": "No devices are signed in yet.",
+    "colKind": "Type",
+    "colName": "Name",
+    "colRequested": "Requested",
+    "colConfirmed": "Confirmed by",
+    "colLastUsed": "Last used",
+    "kindPhone": "Phone",
+    "kindTv": "TV",
+    "requestedFrom": "{{date}} from {{ip}}",
+    "confirmedBy": "{{user}}, {{date}}",
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke device?",
+    "revokeMessage": "\"{{name}}\" will be signed out and has to be connected again.",
+    "revokeConfirm": "Yes, revoke",
+    "revoked": "Device revoked"
   },
   "folder": {
     "thisFolder": "This folder",

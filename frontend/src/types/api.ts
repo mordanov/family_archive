@@ -145,3 +145,20 @@ export interface DownloadsOverview {
 }
 
 
+export type DeviceKind = 'phone' | 'tv'
+
+export interface Device {
+  id: number
+  name: string
+  kind: DeviceKind
+  owner_username: string
+  requested_at: string
+  request_ip: string | null
+  confirmed_at: string
+  last_used_at: string | null
+}
+
+export interface PairingConfirmed {
+  device_name: string
+  device_kind: DeviceKind
+}

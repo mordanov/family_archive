@@ -36,7 +36,8 @@
     "upload": "Загрузить",
     "list": "Список",
     "grid": "Сетка",
-    "androidApp": "Скачать Android-приложение"
+    "androidApp": "Скачать Android-приложение",
+    "devices": "Устройства"
   },
   "downloads": {
     "title": "Скачивания",
@@ -59,6 +60,32 @@
     "status_completed": "Завершено",
     "status_aborted": "Прервано",
     "status_error": "Ошибка"
+  },
+  "devices": {
+    "title": "Устройства",
+    "subtitle": "Телефоны и телевизоры всей семьи, подключённые к архиву.",
+    "connectTitle": "Подключить телевизор",
+    "connectHint": "Введите 6-значный код с экрана телевизора.",
+    "codeLabel": "Код",
+    "connect": "Подключить",
+    "connected": "Подключено: {{name}}",
+    "codeNotFound": "Код не найден или устарел. Посмотрите новый код на телевизоре.",
+    "listTitle": "Устройства семьи",
+    "empty": "Пока нет подключённых устройств.",
+    "colKind": "Тип",
+    "colName": "Название",
+    "colRequested": "Запрос",
+    "colConfirmed": "Подтвердил",
+    "colLastUsed": "Последнее использование",
+    "kindPhone": "Телефон",
+    "kindTv": "Телевизор",
+    "requestedFrom": "{{date}} с {{ip}}",
+    "confirmedBy": "{{user}}, {{date}}",
+    "revoke": "Отключить",
+    "revokeTitle": "Отключить устройство?",
+    "revokeMessage": "«{{name}}» выйдет из архива, и его придётся подключить заново.",
+    "revokeConfirm": "Да, отключить",
+    "revoked": "Устройство отключено"
   },
   "folder": {
     "thisFolder": "Эта папка",
