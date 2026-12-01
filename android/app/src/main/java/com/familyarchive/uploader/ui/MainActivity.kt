@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -17,32 +15,73 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyarchive.uploader.AppGraph
 import com.familyarchive.uploader.UploaderApp
 import kotlinx.coroutines.launch
 
+private enum class Screen { HOME, FOLDER, ALBUMS }
+
 class MainActivity : ComponentActivity() {
+    private lateinit var graph: AppGraph
+
+    /** Re-read in onResume: the upload worker signs the device out on 401. */
+    private var loggedIn by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val graph = (application as UploaderApp).graph
+        graph = (application as UploaderApp).graph
+        loggedIn = graph.auth.isLoggedIn
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    var loggedIn by remember { mutableStateOf(graph.auth.isLoggedIn) }
-                    if (loggedIn) HomeScreen(graph) else LoginScreen(graph) { loggedIn = true }
+                    if (loggedIn) {
+                        AppScreens(graph)
+                    } else {
+                        LoginScreen(graph) {
+                            loggedIn = true
+                            graph.applySettings()
+                        }
+                    }
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loggedIn = graph.auth.isLoggedIn
+    }
+}
+
+@Composable
+private fun AppScreens(graph: AppGraph) {
+    var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
+    when (screen) {
+        Screen.HOME -> HomeScreen(graph, onPickFolder = { screen = Screen.FOLDER }, onPickAlbums = { screen = Screen.ALBUMS })
+        Screen.FOLDER -> {
+            val api = remember { graph.api() }
+            if (api == null) {
+                LaunchedEffect(Unit) { screen = Screen.HOME } // signed out meanwhile
+            } else {
+                FolderPicker(api, onCancel = { screen = Screen.HOME }) { picked ->
+                    graph.settings.destinationFolder = picked
+                    graph.applySettings()
+                    screen = Screen.HOME
+                }
+            }
+        }
+        Screen.ALBUMS -> AlbumPicker(graph) { screen = Screen.HOME }
     }
 }
 
@@ -69,16 +108,5 @@ private fun LoginScreen(graph: AppGraph, onLoggedIn: () -> Unit) {
             }
         }) { Text("Sign in") }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    }
-}
-
-@Composable
-private fun HomeScreen(graph: AppGraph) {
-    val items by graph.queue.observeRecent().collectAsStateWithLifecycle(initialValue = emptyList())
-
-    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LazyColumn {
-            items(items, key = { it.id }) { Text("${it.name} — ${it.status}${it.error?.let { e -> " ($e)" } ?: ""}") }
-        }
     }
 }
