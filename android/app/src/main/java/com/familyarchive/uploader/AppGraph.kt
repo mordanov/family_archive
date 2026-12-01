@@ -3,6 +3,7 @@ package com.familyarchive.uploader
 import android.content.Context
 import android.net.Uri
 import androidx.room.Room
+import androidx.work.NetworkType
 import com.familyarchive.uploader.api.ApiFactory
 import com.familyarchive.uploader.auth.AuthRepository
 import com.familyarchive.uploader.auth.EncryptedTokenStore
@@ -13,8 +14,8 @@ import com.familyarchive.uploader.queue.AppDatabase
 import com.familyarchive.uploader.queue.UploadItem
 import com.familyarchive.uploader.queue.UploadQueue
 import com.familyarchive.uploader.queue.UploadSource
+import com.familyarchive.uploader.upload.UploadDeps
 import com.familyarchive.uploader.upload.UploadScheduler
-import com.familyarchive.uploader.upload.UploadWorkerFactory
 import com.familyarchive.uploader.upload.Uploader
 import java.io.FileNotFoundException
 
@@ -33,7 +34,7 @@ class AppGraph(private val context: Context) {
         }
     }
 
-    val workerFactory = UploadWorkerFactory(queue, ::uploader)
+    val workerFactory = AppWorkerFactory(UploadDeps(queue, ::uploader)) { false }
 
     suspend fun enqueueSkeletonTest() {
         mediaSource.newMedia().forEach {
@@ -42,7 +43,7 @@ class AppGraph(private val context: Context) {
                     source = UploadSource.SHARE, folderId = ROOT_FOLDER_ID),
             )
         }
-        UploadScheduler.kick(context)
+        UploadScheduler.kick(context, UploadSource.SHARE, NetworkType.CONNECTED)
     }
 
     companion object {

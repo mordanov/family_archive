@@ -5,6 +5,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
 import androidx.work.testing.TestListenableWorkerBuilder
+import androidx.work.workDataOf
+import com.familyarchive.uploader.AppWorkerFactory
 import com.familyarchive.uploader.api.ApiFactory
 import com.familyarchive.uploader.queue.AppDatabase
 import com.familyarchive.uploader.queue.UploadItem
@@ -38,6 +40,13 @@ private val COMPLETE = """
      "has_thumbnail":false,"has_poster":false,"created_at":"2026-12-01T00:00:00Z","updated_at":"2026-12-01T00:00:00Z","tags":[]}}
 """.trimIndent()
 
+private class RecordingEvents : UploadEvents {
+    var unauthorized = 0
+    val folderMissing = mutableListOf<String>()
+    override fun onUnauthorized() { unauthorized++ }
+    override fun onFolderMissing(source: String) { folderMissing += source }
+}
+
 @RunWith(RobolectricTestRunner::class)
 class UploadWorkerTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -56,19 +65,25 @@ class UploadWorkerTest {
         db.close()
     }
 
-    private suspend fun enqueueFile(content: String, declaredSize: Long? = null): Long {
+    private suspend fun enqueueFile(
+        content: String,
+        declaredSize: Long? = null,
+        source: String = UploadSource.SHARE,
+        attempts: Int = 0,
+    ): Long {
         val file = File.createTempFile("skel", ".txt").apply { writeText(content) }
         return db.uploadQueue().enqueue(
             UploadItem(uri = file.toURI().toString(), name = "skel.txt", size = declaredSize ?: file.length(),
-                mime = "text/plain", source = UploadSource.SHARE, folderId = 1),
+                mime = "text/plain", source = source, folderId = 1, attempts = attempts),
         )
     }
 
-    private fun worker(): UploadWorker {
+    private fun worker(source: String = UploadSource.SHARE, events: UploadEvents = UploadEvents.NONE): UploadWorker {
         val api = ApiFactory.create(server.url("/api/v1/").toString()) { "tok123" }
         val uploader = Uploader(api) { uri -> File(URI(uri)).inputStream() }
         return TestListenableWorkerBuilder<UploadWorker>(context)
-            .setWorkerFactory(UploadWorkerFactory(db.uploadQueue()) { uploader })
+            .setWorkerFactory(AppWorkerFactory(UploadDeps(db.uploadQueue(), { uploader }, events)) { false })
+            .setInputData(workDataOf(UploadWorker.KEY_SOURCE to source))
             .build()
     }
 
@@ -123,16 +138,20 @@ class UploadWorkerTest {
 
         assertEquals(ListenableWorker.Result.retry(), worker().doWork())
         assertEquals(UploadStatus.PENDING, db.uploadQueue().get(id)!!.status)
+        assertEquals(1, db.uploadQueue().get(id)!!.attempts)
+        assertEquals("HTTP 503", db.uploadQueue().get(id)!!.error)
     }
 
     @Test
-    fun unauthorizedStopsWithoutFailingQueuedItems() = runTest {
+    fun unauthorizedStopsWithoutFailingQueuedItemsAndNotifies() = runTest {
         val first = enqueueFile("hello")
         val second = enqueueFile("world")
         server.enqueue(MockResponse().setResponseCode(401).setBody("""{"detail":"Invalid device token"}"""))
+        val events = RecordingEvents()
 
-        assertEquals(ListenableWorker.Result.failure(), worker().doWork())
+        assertEquals(ListenableWorker.Result.failure(), worker(events = events).doWork())
         assertEquals(1, server.requestCount)
+        assertEquals(1, events.unauthorized)
         assertEquals(UploadStatus.PENDING, db.uploadQueue().get(first)!!.status)
         assertEquals(UploadStatus.PENDING, db.uploadQueue().get(second)!!.status)
     }
@@ -171,5 +190,52 @@ class UploadWorkerTest {
         val item = db.uploadQueue().get(id)!!
         assertEquals(UploadStatus.FAILED, item.status)
         assertEquals("source changed", item.error)
+    }
+
+    @Test
+    fun fifthTransientFailureMarksItemFailedAndContinues() = runTest {
+        val tired = enqueueFile("hello", attempts = 4)
+        val next = enqueueFile("hello")
+        server.enqueue(MockResponse().setResponseCode(503))
+        server.enqueue(json(INIT_SKIPPED))
+
+        assertEquals(ListenableWorker.Result.success(), worker().doWork())
+        val item = db.uploadQueue().get(tired)!!
+        assertEquals(UploadStatus.FAILED, item.status)
+        assertEquals("HTTP 503", item.error)
+        assertEquals(UploadStatus.SKIPPED, db.uploadQueue().get(next)!!.status)
+    }
+
+    @Test
+    fun missingFolderFailsItemAndNotifies() = runTest {
+        val id = enqueueFile("hello", source = UploadSource.AUTO)
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"detail":"Folder not found"}"""))
+        val events = RecordingEvents()
+
+        assertEquals(ListenableWorker.Result.success(), worker(UploadSource.AUTO, events).doWork())
+        assertEquals("folder not found", db.uploadQueue().get(id)!!.error)
+        assertEquals(UploadStatus.FAILED, db.uploadQueue().get(id)!!.status)
+        assertEquals(listOf(UploadSource.AUTO), events.folderMissing)
+    }
+
+    @Test
+    fun tooLargeFailsItem() = runTest {
+        val id = enqueueFile("hello")
+        server.enqueue(MockResponse().setResponseCode(413))
+
+        assertEquals(ListenableWorker.Result.success(), worker().doWork())
+        assertEquals("too large", db.uploadQueue().get(id)!!.error)
+    }
+
+    @Test
+    fun processesOnlyItsOwnSource() = runTest {
+        val auto = enqueueFile("hello", source = UploadSource.AUTO)
+        val shared = enqueueFile("hello", source = UploadSource.SHARE)
+        server.enqueue(json(INIT_SKIPPED))
+
+        assertEquals(ListenableWorker.Result.success(), worker(UploadSource.SHARE).doWork())
+        assertEquals(1, server.requestCount)
+        assertEquals(UploadStatus.SKIPPED, db.uploadQueue().get(shared)!!.status)
+        assertEquals(UploadStatus.PENDING, db.uploadQueue().get(auto)!!.status)
     }
 }

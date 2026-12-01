@@ -12,9 +12,6 @@ interface UploadQueue {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun enqueue(item: UploadItem): Long
 
-    @Query("SELECT * FROM upload_items WHERE status IN ('PENDING','UPLOADING') ORDER BY id LIMIT 1")
-    suspend fun next(): UploadItem?
-
     @Query("SELECT * FROM upload_items WHERE status IN ('PENDING','UPLOADING') AND source = :source ORDER BY id LIMIT 1")
     suspend fun next(source: String): UploadItem?
 
