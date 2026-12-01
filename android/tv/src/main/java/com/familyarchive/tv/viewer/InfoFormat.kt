@@ -27,3 +27,12 @@ fun formatDate(iso: String?, zone: ZoneId = ZoneId.systemDefault()): String {
         ""
     }
 }
+
+/** Playback position → "0:07", "12:34" or "1:02:03"; negative (unknown) → "0:00". */
+fun formatDuration(ms: Long): String {
+    val total = ms.coerceAtLeast(0) / 1000
+    val h = total / 3600
+    val m = total % 3600 / 60
+    val s = total % 60
+    return if (h > 0) "%d:%02d:%02d".format(Locale.US, h, m, s) else "%d:%02d".format(Locale.US, m, s)
+}

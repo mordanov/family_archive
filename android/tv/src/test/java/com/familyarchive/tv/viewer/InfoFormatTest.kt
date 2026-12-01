@@ -20,4 +20,12 @@ class InfoFormatTest {
         assertEquals("", formatDate(null, ZoneOffset.UTC))
         assertEquals("", formatDate("yesterday", ZoneOffset.UTC))
     }
+
+    @Test
+    fun durationsAreMinutesSecondsOrHours() {
+        assertEquals("0:07", formatDuration(7_900))
+        assertEquals("12:34", formatDuration(754_000))
+        assertEquals("1:02:03", formatDuration(3_723_000))
+        assertEquals("0:00", formatDuration(-1))
+    }
 }
