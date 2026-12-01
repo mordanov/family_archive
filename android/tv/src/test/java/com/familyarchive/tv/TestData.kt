@@ -43,3 +43,9 @@ fun file(id: Long, name: String, contentType: String = "image/jpeg") =
         id = id, folderId = 1, name = name, sizeBytes = 2048, contentType = contentType,
         hasThumbnail = true, hasPoster = false, createdAt = "2026-01-02T03:04:05Z",
     )
+
+fun mediaPageJson(files: List<String>, nextCursor: String? = null) =
+    """{"files":[${files.joinToString(",")}],"next_cursor":${nextCursor?.let { "\"$it\"" } ?: "null"}}"""
+
+fun streamUrlJson(url: String, expiresAt: String = "2026-12-01T16:00:00Z") =
+    """{"url":"$url","expires_at":"$expiresAt"}"""
