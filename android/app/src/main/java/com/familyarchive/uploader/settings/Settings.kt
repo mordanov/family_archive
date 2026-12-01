@@ -1,6 +1,10 @@
 package com.familyarchive.uploader.settings
 
+import android.content.SharedPreferences
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 /** Archive folder chosen in settings; [label] is a human-readable path like `Photos/Phone`. */
 @Serializable
@@ -27,4 +31,53 @@ interface SettingsStore {
 
     /** Moves [AlbumWatermark.scannedUpToSec] forward; never backwards. */
     fun advanceScannedUpTo(name: String, sec: Long)
+}
+
+class PrefsSettingsStore(
+    private val prefs: SharedPreferences,
+    private val nowSec: () -> Long = { System.currentTimeMillis() / 1000 },
+) : SettingsStore {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    override var autoUploadEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTO, false)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO, value).apply()
+
+    override var allowMobileData: Boolean
+        get() = prefs.getBoolean(KEY_MOBILE, false)
+        set(value) = prefs.edit().putBoolean(KEY_MOBILE, value).apply()
+
+    override var destinationFolder: FolderRef?
+        get() = prefs.getString(KEY_FOLDER, null)?.let { json.decodeFromString<FolderRef>(it) }
+        set(value) {
+            val edit = prefs.edit()
+            if (value == null) edit.remove(KEY_FOLDER) else edit.putString(KEY_FOLDER, json.encodeToString(value))
+            edit.apply()
+        }
+
+    override fun albums(): List<AlbumWatermark> =
+        prefs.getString(KEY_ALBUMS, null)?.let { json.decodeFromString<List<AlbumWatermark>>(it) } ?: emptyList()
+
+    override fun enableAlbum(name: String) {
+        val current = albums()
+        if (current.any { it.name == name }) return
+        val now = nowSec()
+        saveAlbums(current + AlbumWatermark(name, now, now))
+    }
+
+    override fun disableAlbum(name: String) = saveAlbums(albums().filterNot { it.name == name })
+
+    override fun advanceScannedUpTo(name: String, sec: Long) = saveAlbums(
+        albums().map { if (it.name == name && sec > it.scannedUpToSec) it.copy(scannedUpToSec = sec) else it },
+    )
+
+    private fun saveAlbums(list: List<AlbumWatermark>) =
+        prefs.edit().putString(KEY_ALBUMS, json.encodeToString(list)).apply()
+
+    private companion object {
+        const val KEY_AUTO = "auto_upload_enabled"
+        const val KEY_MOBILE = "allow_mobile_data"
+        const val KEY_FOLDER = "destination_folder"
+        const val KEY_ALBUMS = "albums"
+    }
 }
