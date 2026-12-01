@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     COOKIE_SECURE: bool = True
     SESSION_TTL_SECONDS: int = 7 * 24 * 3600  # 7 days
 
+    # Reverse proxies whose X-Forwarded-For / X-Forwarded-Proto are trusted (IPs/CIDRs, comma-separated, or "*").
+    # Default: loopback + private ranges (Docker networks). The backend port must not be published publicly.
+    FORWARDED_ALLOW_IPS: str = "127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7"
+
     @property
     def allowed_origins(self) -> List[str]:
         value = self.ALLOWED_ORIGINS.strip()

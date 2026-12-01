@@ -357,6 +357,7 @@ Notes:
 | SSRF via Hetzner endpoint config | `S3_ENDPOINT_URL` is loaded from env at startup, never per-request. |
 | Audit | Every mutation hits `audit_log` with user, action, entity, IP, optional extra_data. Public share downloads logged with `user_id=NULL` and `extra_data.share_id`. |
 | Transport | TLS terminated at nginx (Let's Encrypt); HTTP automatically redirects to HTTPS once cert is issued. HSTS can be enabled in `archive-https.conf.template` once the domain is stable. |
+| Client IP | The shared nginx proxies `/api` straight to `archive-backend:8000` with `X-Forwarded-For: $proxy_add_x_forwarded_for`. `ProxyHeadersMiddleware` (`app/core/proxy_headers.py`) honours forwarded headers only from peers in `FORWARDED_ALLOW_IPS` (default: loopback + private ranges) and takes the **rightmost** non-trusted hop, so a client-supplied `X-Forwarded-For` cannot spoof the IP used for rate limits and audit. The backend port must never be published publicly. |
 | At-rest encryption | Provided by Hetzner Object Storage; intentionally not double-encrypted in v1 (decision recorded in Phase 0). |
 | Secrets in image | Dockerfile copies code only; secrets are env-injected at runtime. `.dockerignore` excludes `.env*`. |
 | Container hardening | Backend runs as a non-root user (uid 1000), no shell entry, healthcheck via curl. |

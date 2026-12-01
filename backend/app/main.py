@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.core.proxy_headers import ProxyHeadersMiddleware
 from app.logging_conf import configure_logging
 from app.workers.manager import manager as workers
 
@@ -33,6 +34,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(ProxyHeadersMiddleware, trusted=settings.FORWARDED_ALLOW_IPS)
 
 
 app.include_router(api_router, prefix="/api/v1")
