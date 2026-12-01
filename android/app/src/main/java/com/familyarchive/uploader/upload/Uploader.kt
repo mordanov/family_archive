@@ -3,11 +3,13 @@ package com.familyarchive.uploader.upload
 import com.familyarchive.uploader.api.ArchiveApi
 import com.familyarchive.uploader.api.ON_CONFLICT_RENAME
 import com.familyarchive.uploader.api.UploadCreateDto
+import com.familyarchive.uploader.api.UploadDto
 import com.familyarchive.uploader.queue.UploadItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
+import retrofit2.HttpException
 import java.io.InputStream
 
 fun interface StreamOpener {
@@ -23,23 +25,59 @@ private val OCTET = "application/octet-stream".toMediaType()
 
 class Uploader(private val api: ArchiveApi, private val streams: StreamOpener) {
 
+    /**
+     * Uploads [item]; resumes `item.uploadId` when the server still has it. [onStarted] is called with the id
+     * of a newly created upload (not on resume) so the caller can persist it before any bytes are sent.
+     */
     suspend fun upload(item: UploadItem, onStarted: suspend (uploadId: String) -> Unit = {}): UploadOutcome {
-        val init = api.initUpload(UploadCreateDto(item.folderId, item.name, item.size, item.mime, ON_CONFLICT_RENAME))
-        if (init.action == "skipped") return UploadOutcome.Skipped(requireNotNull(init.file).id)
-        val up = requireNotNull(init.upload) { "init returned no upload" }
-        onStarted(up.id)
+        val up = item.uploadId?.let { resumable(it) } ?: run {
+            val init = try {
+                api.initUpload(UploadCreateDto(item.folderId, item.name, item.size, item.mime, ON_CONFLICT_RENAME))
+            } catch (e: HttpException) {
+                if (e.code() == 404) throw FolderMissingException() else throw e
+            }
+            if (init.action == "skipped") return UploadOutcome.Skipped(requireNotNull(init.file).id)
+            requireNotNull(init.upload) { "init returned no upload" }.also { onStarted(it.id) }
+        }
+        val uploaded = up.parts.mapTo(HashSet()) { it.partNumber }
 
         withContext(Dispatchers.IO) {
             streams.open(item.uri).use { input ->
                 for (part in 1..up.totalParts) {
                     val offset = (part - 1).toLong() * up.chunkSize
-                    val bytes = readChunk(input, minOf(up.chunkSize.toLong(), item.size - offset).toInt())
+                    val size = minOf(up.chunkSize.toLong(), item.size - offset).toInt()
+                    if (part in uploaded) {
+                        skipFully(input, size.toLong())
+                        continue
+                    }
+                    val bytes = readChunk(input, size)
+                    if (bytes.size < size) throw SourceChangedException()
                     api.putPart(up.id, part, bytes.toRequestBody(OCTET)).close()
                 }
                 if (input.read() != -1) throw SourceChangedException()
             }
         }
         return UploadOutcome.Done(api.completeUpload(up.id).file.id)
+    }
+
+    /** The server-side upload if it can still be continued, else null (start over). */
+    private suspend fun resumable(uploadId: String): UploadDto? = try {
+        api.getUpload(uploadId).takeIf { it.status == "uploading" }
+    } catch (e: HttpException) {
+        if (e.code() == 404) null else throw e
+    }
+}
+
+internal fun skipFully(input: InputStream, count: Long) {
+    var left = count
+    while (left > 0) {
+        val skipped = input.skip(left)
+        if (skipped > 0) {
+            left -= skipped
+        } else {
+            if (input.read() == -1) throw SourceChangedException()
+            left--
+        }
     }
 }
 
@@ -54,5 +92,5 @@ internal fun readChunk(input: InputStream, size: Int): ByteArray {
     return if (off == size) buf else buf.copyOf(off)
 }
 
-/** The source has more bytes than the size recorded when it was queued. */
+/** The source no longer has the size recorded when it was queued. */
 class SourceChangedException : Exception("source changed")

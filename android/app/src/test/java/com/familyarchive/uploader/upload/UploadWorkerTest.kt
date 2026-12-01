@@ -108,12 +108,12 @@ class UploadWorkerTest {
     @Test
     fun clientErrorMarksItemFailed() = runTest {
         val id = enqueueFile("hello")
-        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"detail":"Folder not found"}"""))
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"detail":"bad request"}"""))
 
         assertEquals(ListenableWorker.Result.success(), worker().doWork())
         val item = db.uploadQueue().get(id)!!
         assertEquals(UploadStatus.FAILED, item.status)
-        assertEquals("HTTP 404", item.error)
+        assertEquals("HTTP 400", item.error)
     }
 
     @Test
