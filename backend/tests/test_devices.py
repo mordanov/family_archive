@@ -64,10 +64,11 @@ async def test_devices_lists_all_family_devices(auth_client):
     assert r.status_code == 200, r.text
     item = {d["id"]: d for d in r.json()}[dev_id]
     assert set(item) == {
-        "id", "name", "kind", "owner_username", "requested_at", "request_ip", "confirmed_at", "last_used_at",
+        "id", "name", "kind", "role", "owner_username", "requested_at", "request_ip", "confirmed_at", "last_used_at",
     }
     assert item["name"] == "Grandma TV"
     assert item["kind"] == "tv"
+    assert item["role"] == "family"
     assert item["owner_username"] == other_name
     assert item["request_ip"] == "192.168.1.20"
     assert item["requested_at"] is not None

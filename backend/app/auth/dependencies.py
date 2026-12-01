@@ -2,16 +2,33 @@
 from __future__ import annotations
 
 import uuid as uuid_lib
-from typing import Annotated
+from dataclasses import dataclass
+from typing import Annotated, Literal
 
 from fastapi import Depends, HTTPException, Request, status
 
 from app.db.session import get_db
 from app.models import User
 from app.repositories import device_tokens as device_tokens_repo
+from app.repositories import folders as folders_repo
 from app.repositories import sessions as sessions_repo
 from app.repositories import users as users_repo
 from sqlalchemy.ext.asyncio import AsyncSession
+
+
+@dataclass(frozen=True)
+class AccessScope:
+    """What the caller may see: family sees the whole archive, guest only the subtree under root_folder_id."""
+
+    role: Literal["family", "guest"]
+    root_folder_id: int
+
+    @property
+    def is_guest(self) -> bool:
+        return self.role == "guest"
+
+
+FAMILY_SCOPE = AccessScope("family", folders_repo.ROOT_ID)
 
 
 def _bearer_token(request: Request) -> str | None:
@@ -28,13 +45,17 @@ async def require_csrf(request: Request) -> None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="CSRF check failed")
 
 
-async def _user_from_bearer(db: AsyncSession, raw: str) -> User:
+async def _user_from_bearer(request: Request, db: AsyncSession, raw: str) -> User:
     token = await device_tokens_repo.get_active(db, raw)
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid device token")
     user = await users_repo.get_by_id(db, token.user_id)
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    if token.role == "family":
+        request.state.access_scope = FAMILY_SCOPE
+    else:
+        request.state.access_scope = AccessScope("guest", token.root_folder_id)
     return user
 
 
@@ -44,8 +65,10 @@ async def _get_current_user(
 ) -> User:
     bearer = _bearer_token(request)
     if bearer is not None:
-        return await _user_from_bearer(db, bearer)
-    return await _user_from_session(request, db)
+        return await _user_from_bearer(request, db, bearer)
+    user = await _user_from_session(request, db)
+    request.state.access_scope = FAMILY_SCOPE
+    return user
 
 
 async def _get_session_user(
@@ -76,6 +99,12 @@ async def _user_from_session(request: Request, db: AsyncSession) -> User:
     return user
 
 
+async def _get_access_scope(request: Request, user: User = Depends(_get_current_user)) -> AccessScope:
+    return request.state.access_scope
+
+
 CurrentUser = Annotated[User, Depends(_get_current_user)]
+# Scope of the authenticated caller (implies CurrentUser); endpoints use it to filter what a guest sees.
+Scope = Annotated[AccessScope, Depends(_get_access_scope)]
 # Browser-session only: for actions a device token must not perform (pairing new devices, revoking devices).
 SessionUser = Annotated[User, Depends(_get_session_user)]

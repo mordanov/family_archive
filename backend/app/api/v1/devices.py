@@ -25,6 +25,7 @@ async def list_devices(user: CurrentUser, db: AsyncSession = Depends(get_db)):
             id=token.id,
             name=token.name,
             kind=token.kind,
+            role=token.role,
             owner_username=username,
             requested_at=token.requested_at,
             request_ip=token.request_ip,

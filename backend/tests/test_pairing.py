@@ -102,7 +102,7 @@ async def test_pairing_lifecycle_issues_token_once(auth_client):
 
     r = await auth_client.post(CONFIRM, json={"code": p["code"]}, headers=HDR)
     assert r.status_code == 200, r.text
-    assert r.json() == {"device_name": "Living room TV", "device_kind": "tv"}
+    assert r.json() == {"device_name": "Living room TV", "device_kind": "tv", "role": "family"}
 
     r = await _poll(auth_client, p)
     assert r.status_code == 200, r.text

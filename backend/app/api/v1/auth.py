@@ -7,13 +7,15 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import CurrentUser, SessionUser, require_csrf
+from app.auth.dependencies import CurrentUser, Scope, SessionUser, require_csrf
 from app.auth.password import verify_password
 from app.core.config import settings
+from app.core.errors import Conflict, NotFound
 from app.db.session import get_db
 from app.repositories import audit as audit_repo
 from app.repositories import device_pairings as device_pairings_repo
 from app.repositories import device_tokens as device_tokens_repo
+from app.repositories import folders as folders_repo
 from app.repositories import sessions as sessions_repo
 from app.repositories import users as users_repo
 from app.schemas import (
@@ -77,8 +79,8 @@ async def logout(request: Request, response: Response, db: AsyncSession = Depend
 
 
 @router.get("/me")
-async def me(user: CurrentUser):
-    return {"id": user.id, "username": user.username}
+async def me(user: CurrentUser, scope: Scope):
+    return {"id": user.id, "username": user.username, "role": scope.role, "root_folder_id": scope.root_folder_id}
 
 
 @router.post("/device-tokens", response_model=DeviceTokenCreated, status_code=status.HTTP_201_CREATED)
@@ -92,7 +94,7 @@ async def create_device_token(payload: DeviceTokenCreate, request: Request, db: 
         db, user_id=user.id, name=payload.device_name, request_ip=_ip(request)
     )
     await audit_repo.log(db, user_id=user.id, action="device_token_create", entity_type="device_token",
-                         entity_id=row.id, extra={"name": row.name}, ip=_ip(request))
+                         entity_id=row.id, extra={"name": row.name, "role": row.role}, ip=_ip(request))
     return DeviceTokenCreated(id=row.id, name=row.name, token=raw)
 
 
@@ -143,7 +145,7 @@ async def poll_pairing(
         raise HTTPException(status_code=status.HTTP_410_GONE, detail="Pairing expired or already used")
     token = outcome.token
     await audit_repo.log(db, user_id=token.user_id, action="device_token_create", entity_type="device_token",
-                         entity_id=token.id, extra={"name": token.name, "kind": token.kind, "via": "pairing"},
+                         entity_id=token.id, extra={"name": token.name, "kind": token.kind, "role": token.role, "via": "pairing"},
                          ip=_ip(request))
     await db.commit()
     return PairingToken(token=outcome.raw_token, device_token_id=token.id)
@@ -154,12 +156,23 @@ async def confirm_pairing(
     payload: PairingConfirm, request: Request, user: SessionUser, db: AsyncSession = Depends(get_db)
 ):
     _pairing_confirm_limiter.check(f"pairing-confirm:{user.id}")
-    row = await device_pairings_repo.confirm(db, code=payload.code, user_id=user.id)
+    root_folder_id = None
+    if payload.role == "guest":
+        try:
+            root_folder_id = (await folders_repo.get(db, settings.GUEST_FOLDER_ID)).id
+        except NotFound:
+            raise Conflict("Guest folder is not available")
+    try:
+        row = await device_pairings_repo.confirm(
+            db, code=payload.code, user_id=user.id, role=payload.role, root_folder_id=root_folder_id
+        )
+    except device_pairings_repo.RoleNotAllowed as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pairing code not found")
     await audit_repo.log(db, user_id=user.id, action="device_pairing_confirm", entity_type="device_pairing",
                          entity_id=None,
                          extra={"pairing_id": str(row.id), "device_name": row.device_name,
-                                "device_kind": row.device_kind},
+                                "device_kind": row.device_kind, "role": row.role},
                          ip=_ip(request))
-    return PairingConfirmed(device_name=row.device_name, device_kind=row.device_kind)
+    return PairingConfirmed(device_name=row.device_name, device_kind=row.device_kind, role=row.role)

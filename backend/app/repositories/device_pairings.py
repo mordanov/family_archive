@@ -23,6 +23,10 @@ class CodeSpaceExhausted(RuntimeError):
     pass
 
 
+class RoleNotAllowed(ValueError):
+    """Guest role requested for a device kind that cannot be a guest (phones upload; only family may)."""
+
+
 @dataclass
 class PollOutcome:
     state: Literal["pending", "issued", "gone"]
@@ -97,6 +101,8 @@ async def poll(db: AsyncSession, *, pairing_id: uuid_lib.UUID, poll_secret: str)
             kind=row.device_kind,
             requested_at=row.created_at,
             request_ip=row.request_ip,
+            role=row.role,
+            root_folder_id=row.root_folder_id,
         )
         row.status = "consumed"
         await db.flush()
@@ -105,8 +111,18 @@ async def poll(db: AsyncSession, *, pairing_id: uuid_lib.UUID, poll_secret: str)
     return PollOutcome("gone")
 
 
-async def confirm(db: AsyncSession, *, code: str, user_id: int) -> DevicePairing | None:
-    """Mark the pending, unexpired pairing with this code as confirmed by user_id."""
+async def confirm(
+    db: AsyncSession,
+    *,
+    code: str,
+    user_id: int,
+    role: str = "family",
+    root_folder_id: int | None = None,
+) -> DevicePairing | None:
+    """Mark the pending, unexpired pairing with this code as confirmed by user_id with the given role.
+
+    Raises RoleNotAllowed (leaving the pairing pending) for a guest role on a non-TV device.
+    """
     await expire_stale(db)
     res = await db.execute(
         select(DevicePairing)
@@ -116,7 +132,11 @@ async def confirm(db: AsyncSession, *, code: str, user_id: int) -> DevicePairing
     row = res.scalar_one_or_none()
     if row is None:
         return None
+    if role == "guest" and row.device_kind != "tv":
+        raise RoleNotAllowed("Only TVs can be paired as guest")
     row.status = "confirmed"
     row.confirmed_by = user_id
+    row.role = role
+    row.root_folder_id = root_folder_id
     await db.flush()
     return row

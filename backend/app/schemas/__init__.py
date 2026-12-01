@@ -250,6 +250,7 @@ class DeviceTokenOut(_ORM):
 
 # ---------- device pairing / devices ----------
 DeviceKind = Literal["phone", "tv"]
+DeviceRole = Literal["family", "guest"]
 
 
 class PairingCreate(BaseModel):
@@ -276,17 +277,20 @@ class PairingToken(BaseModel):
 
 class PairingConfirm(BaseModel):
     code: str = Field(pattern=r"^\d{6}$")
+    role: DeviceRole = "family"
 
 
 class PairingConfirmed(BaseModel):
     device_name: str
     device_kind: DeviceKind
+    role: DeviceRole
 
 
 class DeviceOut(BaseModel):
     id: int
     name: str
     kind: DeviceKind
+    role: DeviceRole
     owner_username: str
     requested_at: datetime
     request_ip: str | None
