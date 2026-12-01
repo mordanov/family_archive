@@ -181,3 +181,17 @@ async def test_confirm_rate_limited_per_user(auth_client, monkeypatch):
     monkeypatch.setattr(auth, "_pairing_confirm_limiter", RateLimiter(1, 600))
     assert (await auth_client.post(CONFIRM, json={"code": "000000"}, headers=HDR)).status_code == 404
     assert (await auth_client.post(CONFIRM, json={"code": "000000"}, headers=HDR)).status_code == 429
+
+
+async def test_confirm_rejects_bearer_token(client):
+    from app.repositories import device_tokens as repo
+    from app.repositories import users as users_repo
+    async with await _db() as db:
+        tester = await users_repo.get_by_username(db, "tester")
+        _, raw = await repo.create(db, user_id=tester.id, name="Rogue TV", kind="tv", request_ip=None)
+        await db.commit()
+
+    p = await _create(client)
+    r = await client.post(CONFIRM, json={"code": p["code"]}, headers={"Authorization": f"Bearer {raw}"})
+    assert r.status_code == 401
+    assert (await _poll(client, p)).status_code == 202

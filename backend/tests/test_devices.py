@@ -112,3 +112,15 @@ async def test_devices_list_with_bearer(client):
     r = await client.get("/api/v1/devices", headers={"Authorization": f"Bearer {raw}"})
     assert r.status_code == 200
     assert "Bearer TV" in {d["name"] for d in r.json()}
+
+
+async def test_revoke_device_rejects_bearer_token(client):
+    from app.repositories import device_tokens as repo
+    tester = await _tester_id()
+    target_id, _ = await _token_for(tester, "Victim phone")
+    _, raw = await _token_for(tester, "Attacker TV", kind="tv")
+
+    r = await client.delete(f"/api/v1/devices/{target_id}", headers={"Authorization": f"Bearer {raw}"})
+    assert r.status_code == 401
+    async with await _db() as db:
+        assert target_id in {t.id for t, _ in await repo.list_all_active(db)}

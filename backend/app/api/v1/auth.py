@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import CurrentUser, require_csrf
+from app.auth.dependencies import CurrentUser, SessionUser, require_csrf
 from app.auth.password import verify_password
 from app.core.config import settings
 from app.db.session import get_db
@@ -151,7 +151,7 @@ async def poll_pairing(
 
 @router.post("/pairings/confirm", response_model=PairingConfirmed, dependencies=[Depends(require_csrf)])
 async def confirm_pairing(
-    payload: PairingConfirm, request: Request, user: CurrentUser, db: AsyncSession = Depends(get_db)
+    payload: PairingConfirm, request: Request, user: SessionUser, db: AsyncSession = Depends(get_db)
 ):
     _pairing_confirm_limiter.check(f"pairing-confirm:{user.id}")
     row = await device_pairings_repo.confirm(db, code=payload.code, user_id=user.id)

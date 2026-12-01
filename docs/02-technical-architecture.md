@@ -201,6 +201,8 @@ TV:  POST /auth/pairings/{id}/poll                            → device token m
                                                                 200 {token, device_token_id}; later polls → 410
 ```
 - Only `sha256(poll_secret)` and `sha256(token)` are stored. Pairings expire after 10 minutes.
+- Confirming a pairing and revoking a device (`DELETE /devices/{id}`) require a browser session
+  (`SessionUser`): a Bearer device token gets 401, so a stolen token cannot pair new devices or revoke others.
 - Codes are unique among `pending` pairings (partial unique index).
 - The TV loads originals and videos **directly from S3**: `GET /files/{id}/stream-url` returns a 6-hour
   presigned GET URL with `response-content-type` set; the VPS serves only JSON and thumbnails.

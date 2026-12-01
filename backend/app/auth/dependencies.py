@@ -45,7 +45,19 @@ async def _get_current_user(
     bearer = _bearer_token(request)
     if bearer is not None:
         return await _user_from_bearer(db, bearer)
+    return await _user_from_session(request, db)
 
+
+async def _get_session_user(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    if _bearer_token(request) is not None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session login required")
+    return await _user_from_session(request, db)
+
+
+async def _user_from_session(request: Request, db: AsyncSession) -> User:
     raw = request.cookies.get("session_id")
     if not raw:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
@@ -65,3 +77,5 @@ async def _get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(_get_current_user)]
+# Browser-session only: for actions a device token must not perform (pairing new devices, revoking devices).
+SessionUser = Annotated[User, Depends(_get_session_user)]
