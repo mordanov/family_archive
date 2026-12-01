@@ -43,8 +43,10 @@ private val COMPLETE = """
 private class RecordingEvents : UploadEvents {
     var unauthorized = 0
     val folderMissing = mutableListOf<String>()
+    val finished = mutableListOf<Long>()
     override fun onUnauthorized() { unauthorized++ }
     override fun onFolderMissing(source: String) { folderMissing += source }
+    override fun onFinished(item: UploadItem) { finished += item.id }
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -118,6 +120,19 @@ class UploadWorkerTest {
         assertEquals(ListenableWorker.Result.success(), worker().doWork())
         assertEquals(1, server.requestCount)
         assertEquals(UploadStatus.SKIPPED, db.uploadQueue().get(id)!!.status)
+    }
+
+    @Test
+    fun reportsFinishedOnlyForItemsThatReachedTheArchive() = runTest {
+        val skipped = enqueueFile("hello")
+        val failed = enqueueFile("hello")
+        server.enqueue(json(INIT_SKIPPED))
+        server.enqueue(MockResponse().setResponseCode(400))
+        val events = RecordingEvents()
+
+        assertEquals(ListenableWorker.Result.success(), worker(events = events).doWork())
+        assertEquals(listOf(skipped), events.finished)
+        assertEquals(UploadStatus.FAILED, db.uploadQueue().get(failed)!!.status)
     }
 
     @Test
@@ -226,7 +241,7 @@ class UploadWorkerTest {
     }
 
     @Test
-    fun retargetAutoMovesPendingAndFailedAutoItemsToNewFolder() = runTest {
+    fun retargetMovesPendingAndFailedItemsOfOneSourceToNewFolder() = runTest {
         val queue = db.uploadQueue()
         val pending = enqueueFile("a", source = UploadSource.AUTO)
         val failed = enqueueFile("b", source = UploadSource.AUTO)
@@ -235,7 +250,7 @@ class UploadWorkerTest {
         queue.markFinished(done, UploadStatus.DONE)
         val shared = enqueueFile("d", source = UploadSource.SHARE)
 
-        queue.retargetAuto(9)
+        queue.retarget(UploadSource.AUTO, 9)
 
         with(queue.get(pending)!!) {
             assertEquals(9L, folderId); assertEquals(null, uploadId); assertEquals(UploadStatus.PENDING, status)

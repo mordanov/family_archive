@@ -22,6 +22,9 @@ interface SettingsStore {
     var allowMobileData: Boolean
     var destinationFolder: FolderRef?
 
+    /** Where files sent via Android "Share" go; null until chosen. */
+    var shareFolder: FolderRef?
+
     fun albums(): List<AlbumWatermark>
 
     /** Sets the watermark to now. No-op if the album is already enabled. */
@@ -48,12 +51,21 @@ class PrefsSettingsStore(
         set(value) = prefs.edit().putBoolean(KEY_MOBILE, value).apply()
 
     override var destinationFolder: FolderRef?
-        get() = prefs.getString(KEY_FOLDER, null)?.let { json.decodeFromString<FolderRef>(it) }
-        set(value) {
-            val edit = prefs.edit()
-            if (value == null) edit.remove(KEY_FOLDER) else edit.putString(KEY_FOLDER, json.encodeToString(value))
-            edit.apply()
-        }
+        get() = folder(KEY_FOLDER)
+        set(value) = setFolder(KEY_FOLDER, value)
+
+    override var shareFolder: FolderRef?
+        get() = folder(KEY_SHARE_FOLDER)
+        set(value) = setFolder(KEY_SHARE_FOLDER, value)
+
+    private fun folder(key: String): FolderRef? =
+        prefs.getString(key, null)?.let { json.decodeFromString<FolderRef>(it) }
+
+    private fun setFolder(key: String, value: FolderRef?) {
+        val edit = prefs.edit()
+        if (value == null) edit.remove(key) else edit.putString(key, json.encodeToString(value))
+        edit.apply()
+    }
 
     override fun albums(): List<AlbumWatermark> =
         prefs.getString(KEY_ALBUMS, null)?.let { json.decodeFromString<List<AlbumWatermark>>(it) } ?: emptyList()
@@ -78,6 +90,7 @@ class PrefsSettingsStore(
         const val KEY_AUTO = "auto_upload_enabled"
         const val KEY_MOBILE = "allow_mobile_data"
         const val KEY_FOLDER = "destination_folder"
+        const val KEY_SHARE_FOLDER = "share_folder"
         const val KEY_ALBUMS = "albums"
     }
 }

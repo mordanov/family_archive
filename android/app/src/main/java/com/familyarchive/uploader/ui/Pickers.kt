@@ -32,7 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
-/** Browse archive folders from the root and pick one. Reused by the share screen (Plan 3). */
+/** Browse archive folders from the root and pick one (auto-upload and share folders). */
 @Composable
 fun FolderPicker(api: ArchiveApi, onCancel: () -> Unit, onPicked: (FolderRef) -> Unit) {
     var path by remember { mutableStateOf(listOf(FolderDto(AppGraph.ROOT_FOLDER_ID, null, "Archive"))) }
@@ -56,7 +56,7 @@ fun FolderPicker(api: ArchiveApi, onCancel: () -> Unit, onPicked: (FolderRef) ->
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(path.joinToString(" / ") { it.name }, style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { onPicked(FolderRef(current.id, path.joinToString("/") { it.name })) }) { Text("Upload here") }
+            Button(onClick = { onPicked(FolderRef(current.id, path.joinToString("/") { it.name })) }) { Text("Use this folder") }
             OutlinedButton(onClick = onCancel) { Text("Cancel") }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

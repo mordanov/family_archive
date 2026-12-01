@@ -1,6 +1,7 @@
 package com.familyarchive.uploader.upload
 
 import androidx.work.ForegroundInfo
+import com.familyarchive.uploader.queue.UploadItem
 import com.familyarchive.uploader.queue.UploadQueue
 
 /** Side effects the upload worker reports to the app. */
@@ -10,6 +11,9 @@ interface UploadEvents {
 
     /** Destination folder no longer exists (404 on init) for an item of [source]. */
     fun onFolderMissing(source: String)
+
+    /** [item] is in the archive now (uploaded or already there). */
+    fun onFinished(item: UploadItem) {}
 
     companion object {
         val NONE: UploadEvents = object : UploadEvents {

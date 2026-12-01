@@ -38,6 +38,7 @@ class UploadWorker(
                     is UploadOutcome.Done -> queue.markFinished(item.id, UploadStatus.DONE)
                     is UploadOutcome.Skipped -> queue.markFinished(item.id, UploadStatus.SKIPPED)
                 }
+                deps.events.onFinished(item)
             } catch (e: HttpException) {
                 when (e.code()) {
                     // Auth problem is not the item's fault: keep the queue intact until re-login.

@@ -29,14 +29,14 @@ interface UploadQueue {
     @Query("UPDATE upload_items SET status = 'PENDING', upload_id = NULL WHERE id = :id")
     suspend fun markPending(id: Long)
 
-    /** Moves waiting and failed AUTO items to a newly chosen destination folder; failed ones get a fresh start. */
+    /** Moves waiting and failed items of [source] to a newly chosen folder; failed ones get a fresh start. */
     @Query(
         "UPDATE upload_items SET folder_id = :folderId, upload_id = NULL, " +
             "attempts = CASE WHEN status = 'FAILED' THEN 0 ELSE attempts END, " +
             "error = CASE WHEN status = 'FAILED' THEN NULL ELSE error END, status = 'PENDING' " +
-            "WHERE source = 'AUTO' AND status IN ('PENDING','FAILED')",
+            "WHERE source = :source AND status IN ('PENDING','FAILED')",
     )
-    suspend fun retargetAuto(folderId: Long)
+    suspend fun retarget(source: String, folderId: Long)
 
     @Query("SELECT * FROM upload_items WHERE id = :id")
     suspend fun get(id: Long): UploadItem?

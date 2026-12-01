@@ -66,11 +66,14 @@ class SettingsStoreTest {
         store.autoUploadEnabled = true
         store.allowMobileData = true
         store.destinationFolder = FolderRef(5, "Photos/Phone")
+        store.shareFolder = FolderRef(8, "Archive/Shared")
         val reread = PrefsSettingsStore(prefs) { now }
         assertTrue(reread.autoUploadEnabled)
         assertTrue(reread.allowMobileData)
         assertEquals(FolderRef(5, "Photos/Phone"), reread.destinationFolder)
+        assertEquals(FolderRef(8, "Archive/Shared"), reread.shareFolder)
         reread.destinationFolder = null
         assertNull(store.destinationFolder)
+        assertEquals(FolderRef(8, "Archive/Shared"), store.shareFolder)
     }
 }

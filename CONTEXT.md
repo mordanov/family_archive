@@ -13,8 +13,12 @@ Background upload of new photos/videos from selected phone albums into one confi
 _Avoid_: sync, backup
 
 **Share upload**:
-Upload of arbitrary files sent to the app via Android's "Share…" menu into a folder chosen at share time.
+Upload of arbitrary files sent to the app via Android's "Share…" menu into the share folder.
 _Avoid_: send-to, import
+
+**Share folder**:
+The archive folder chosen in the phone app's settings that every share upload goes to; separate from the auto-upload folder.
+_Avoid_: share target folder, destination
 
 **Watermark**:
 The moment an album was enabled for auto-upload; only media added after it is uploaded.

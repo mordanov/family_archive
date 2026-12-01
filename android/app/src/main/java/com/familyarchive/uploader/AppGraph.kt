@@ -25,11 +25,13 @@ import com.familyarchive.uploader.queue.UploadSource
 import com.familyarchive.uploader.settings.FolderRef
 import com.familyarchive.uploader.settings.PrefsSettingsStore
 import com.familyarchive.uploader.settings.SettingsStore
+import com.familyarchive.uploader.share.ShareImporter
 import com.familyarchive.uploader.ui.Notifications
 import com.familyarchive.uploader.upload.UploadDeps
 import com.familyarchive.uploader.upload.UploadEvents
 import com.familyarchive.uploader.upload.UploadScheduler
 import com.familyarchive.uploader.upload.Uploader
+import java.io.File
 import java.io.FileNotFoundException
 
 class AppGraph(private val context: Context) {
@@ -43,6 +45,11 @@ class AppGraph(private val context: Context) {
             PackageManager.PERMISSION_GRANTED
     }
     private val scanner = AutoScanner(settings, media, queue)
+    val shareImporter = ShareImporter(context.contentResolver, File(context.filesDir, "shared"), queue)
+
+    /** Sharing uploads straight away only when signed in with a share folder; otherwise the app opens. */
+    val shareFolderIfReady: FolderRef?
+        get() = settings.shareFolder?.takeIf { auth.isLoggedIn }
 
     /** API authenticated with the device token, or null when signed out. */
     fun api(): ArchiveApi? {
@@ -65,8 +72,15 @@ class AppGraph(private val context: Context) {
         }
 
         override fun onFolderMissing(source: String) {
-            // The home screen then shows "choose a folder"; auto-upload pauses until one is chosen.
-            if (source == UploadSource.AUTO) settings.destinationFolder = null
+            // The home screen then shows "choose a folder"; uploads of that source wait until one is chosen.
+            when (source) {
+                UploadSource.AUTO -> settings.destinationFolder = null
+                UploadSource.SHARE -> settings.shareFolder = null
+            }
+        }
+
+        override fun onFinished(item: UploadItem) {
+            if (item.source == UploadSource.SHARE) shareImporter.delete(item)
         }
     }
 
@@ -90,6 +104,8 @@ class AppGraph(private val context: Context) {
      * [restartUploads] re-applies the network constraint to a running AUTO upload (mobile data toggled).
      */
     fun applySettings(restartUploads: Boolean = false) {
+        // Shared files left waiting by a sign-out continue after signing in again (no-op when none).
+        if (auth.isLoggedIn) kickShare()
         if (settings.autoUploadEnabled && settings.destinationFolder != null && auth.isLoggedIn) {
             AutoUploadScheduler.start(context)
             kickAuto(if (restartUploads) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.APPEND_OR_REPLACE)
@@ -102,15 +118,25 @@ class AppGraph(private val context: Context) {
     /** New auto-upload destination: items still waiting (or failed, e.g. on a deleted folder) go there instead. */
     suspend fun chooseAutoFolder(folder: FolderRef) {
         settings.destinationFolder = folder
-        queue.retargetAuto(folder.id)
+        queue.retarget(UploadSource.AUTO, folder.id)
         applySettings()
+    }
+
+    /** New share folder: shared files still waiting (or failed, e.g. on a deleted folder) go there instead. */
+    suspend fun chooseShareFolder(folder: FolderRef) {
+        settings.shareFolder = folder
+        queue.retarget(UploadSource.SHARE, folder.id)
+        if (auth.isLoggedIn) kickShare()
     }
 
     suspend fun retry(item: UploadItem) {
         queue.retry(item.id)
         if (item.source == UploadSource.AUTO) kickAuto()
-        else UploadScheduler.kick(context, UploadSource.SHARE, NetworkType.CONNECTED)
+        else kickShare()
     }
+
+    /** Share uploads ignore the Wi-Fi-only setting: the user asked for them explicitly. */
+    fun kickShare() = UploadScheduler.kick(context, UploadSource.SHARE, NetworkType.CONNECTED)
 
     private fun kickAuto(policy: ExistingWorkPolicy = ExistingWorkPolicy.APPEND_OR_REPLACE) {
         val network = if (settings.allowMobileData) NetworkType.CONNECTED else NetworkType.UNMETERED

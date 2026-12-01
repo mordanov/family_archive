@@ -71,6 +71,10 @@ never overwrite: a different file with the same name is stored as `name (2).jpg`
 is skipped. If the folder is deleted in the archive, auto-upload pauses until another folder is chosen;
 if the device token is revoked, the app asks to sign in again.
 
+**Share.** Choose "Folder for Share" in the app once; then "Share → Family Archive" from any app (gallery,
+files, messengers) uploads the selected files — any type, one or many — straight into that folder, also over
+mobile data. Until the app is signed in and that folder is chosen, sharing opens the app instead.
+
 ### TV app (`android/tv`)
 A read-only viewer for Android TV ("Family Archive" in the TV launcher): browse folders and the newest
 media with the remote, view photos, play videos, run slideshows and a photo frame.

@@ -8,7 +8,7 @@ Status: Approved (brainstorming)
 A native Android app that uploads files from family phones into Family Archive:
 
 1. **Auto-upload** — new photos/videos from selected phone albums are uploaded in the background to a configured archive folder.
-2. **Share target** — any file(s) from any app can be sent to the archive via Android's "Share…" menu, choosing (or creating) a destination folder.
+2. **Share target** — any file(s) from any app can be sent to the archive via Android's "Share…" menu into the folder configured for sharing.
 
 ## Constraints and decisions
 
@@ -20,7 +20,7 @@ A native Android app that uploads files from family phones into Family Archive:
 | Auto-upload destination | One archive folder chosen in app settings. |
 | Auto-upload sources | Albums selected in settings (MediaStore `BUCKET_DISPLAY_NAME`: Camera, WhatsApp Images, Telegram, …). Only media added after the album was enabled. |
 | Network | Wi-Fi only by default; settings toggle allows mobile data. No charging requirement. Share uploads ignore this restriction. |
-| Share destination | Folder picker with tree from the archive, remembers last folder, can create a new folder. |
+| Share destination | One "Folder for Share" chosen in app settings (separate from the auto-upload folder). Sharing uploads there without asking; if not signed in or no folder is set, the app opens instead. |
 | Name conflicts (app uploads) | Same name + same size → skipped. Same name, different size → keep both, new file renamed `name (2).ext`, `(3)`, … |
 
 Out of scope (YAGNI): deleting from phone after upload, syncing deletions, backfilling old media, iOS, Google Play, the existing `/uploads/sortout` endpoint (unchanged).
@@ -63,10 +63,14 @@ Acceptance tests:
 
 ## 3. Share target (Android)
 
-- `ShareActivity` with intent filters for `ACTION_SEND` and `ACTION_SEND_MULTIPLE`, `mimeType="*/*"`.
-- Screen: archive folder tree (lazy `GET /folders/{id}/children`), opens at last used folder, "New folder" (`POST /folders`), "Upload here (N files)".
-- On confirm: copy shared files to app-internal cache (shared URI grants are temporary), enqueue in Room with `source=SHARE`, start `UploadWorker` with `NetworkType.CONNECTED`, close the activity. Cache copy deleted after `DONE`/`SKIPPED`.
-- Not logged in → "Please sign in in the app" screen.
+Revised 2026-12-01: no per-share picker; the destination is a setting.
+
+- **Setting:** "Folder for Share" (`SettingsStore.shareFolder`), picked with the same `FolderPicker` as the auto-upload folder.
+- `ShareActivity` (dialog-styled, not in recents) with intent filters for `ACTION_SEND` and `ACTION_SEND_MULTIPLE`, `mimeType="*/*"`; reads `EXTRA_STREAM` (single or list) and `ClipData` URIs. Text-only shares are ignored ("Nothing to upload").
+- **Not ready** (signed out, or no share folder) → opens `MainActivity` with a hint "Choose a folder for Share, then share again"; the shared files are not kept.
+- **Ready** → shows "Preparing N files…", copies each file to `filesDir/shared/<random>/<display name>` (URI grants end with the activity), enqueues it in Room with `source=SHARE` and the share folder, starts `UploadWorker` (`NetworkType.CONNECTED`), toasts "N files → <folder>" and closes. Name from `OpenableColumns.DISPLAY_NAME`, MIME from the resolver (fallback `application/octet-stream`). A file that fails to copy is skipped and reported in the toast; its partial copy is removed.
+- Copies are deleted when the item ends `DONE` or `SKIPPED`; `FAILED` items keep theirs for "Retry".
+- 404 on the share folder → `shareFolder` is cleared and the queue waits; choosing a new share folder moves waiting/failed SHARE items there (as for auto-upload).
 
 ## 4. Backend changes
 
@@ -97,6 +101,6 @@ Acceptance tests:
 
 - A photo taken in an enabled album appears in the configured archive folder after the phone is on Wi-Fi, without opening the app.
 - A 2 GB video uploads without app OOM and resumes after Wi-Fi drop.
-- Sharing 5 files of any type from another app lands them in the chosen (or newly created) folder.
+- Sharing 5 files of any type from another app lands them in the "Folder for Share" without further questions; with no folder set the app opens instead.
 - Two phones uploading `IMG-20261130-WA0001.jpg` with different content both end up in the archive.
 - Revoking a device in the web UI stops that phone's uploads (401).

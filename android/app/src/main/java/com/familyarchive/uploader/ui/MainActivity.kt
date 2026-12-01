@@ -1,5 +1,6 @@
 package com.familyarchive.uploader.ui
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -28,9 +29,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.familyarchive.uploader.AppGraph
 import com.familyarchive.uploader.UploaderApp
+import com.familyarchive.uploader.settings.FolderRef
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, FOLDER, ALBUMS }
+private enum class Screen { HOME, FOLDER, SHARE_FOLDER, ALBUMS }
 
 class MainActivity : ComponentActivity() {
     private lateinit var graph: AppGraph
@@ -38,15 +40,19 @@ class MainActivity : ComponentActivity() {
     /** Re-read in onResume: the upload worker signs the device out on 401. */
     private var loggedIn by mutableStateOf(false)
 
+    /** Opened from "Share" before a share folder was set up. */
+    private var shareNotReady by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         graph = (application as UploaderApp).graph
         loggedIn = graph.auth.isLoggedIn
+        shareNotReady = intent.getBooleanExtra(EXTRA_SHARE_NOT_READY, false)
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
                     if (loggedIn) {
-                        AppScreens(graph)
+                        AppScreens(graph, shareNotReady) { shareNotReady = false }
                     } else {
                         LoginScreen(graph) {
                             loggedIn = true
@@ -58,32 +64,54 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_SHARE_NOT_READY, false)) shareNotReady = true
+    }
+
     override fun onResume() {
         super.onResume()
         loggedIn = graph.auth.isLoggedIn
     }
+
+    companion object {
+        const val EXTRA_SHARE_NOT_READY = "share_not_ready"
+    }
 }
 
 @Composable
-private fun AppScreens(graph: AppGraph) {
+private fun AppScreens(graph: AppGraph, shareNotReady: Boolean, onShareFolderChosen: () -> Unit) {
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
     when (screen) {
-        Screen.HOME -> HomeScreen(graph, onPickFolder = { screen = Screen.FOLDER }, onPickAlbums = { screen = Screen.ALBUMS })
-        Screen.FOLDER -> {
-            val api = remember { graph.api() }
-            val scope = rememberCoroutineScope()
-            if (api == null) {
-                LaunchedEffect(Unit) { screen = Screen.HOME } // signed out meanwhile
-            } else {
-                FolderPicker(api, onCancel = { screen = Screen.HOME }) { picked ->
-                    scope.launch {
-                        graph.chooseAutoFolder(picked)
-                        screen = Screen.HOME
-                    }
-                }
-            }
+        Screen.HOME -> HomeScreen(
+            graph,
+            shareNotice = if (shareNotReady) "Choose a folder for Share, then share the files again." else null,
+            onPickFolder = { screen = Screen.FOLDER },
+            onPickShareFolder = { screen = Screen.SHARE_FOLDER },
+            onPickAlbums = { screen = Screen.ALBUMS },
+        )
+        Screen.FOLDER -> PickFolderScreen(graph, onDone = { screen = Screen.HOME }) { graph.chooseAutoFolder(it) }
+        Screen.SHARE_FOLDER -> PickFolderScreen(graph, onDone = { screen = Screen.HOME }) {
+            graph.chooseShareFolder(it)
+            onShareFolderChosen()
         }
         Screen.ALBUMS -> AlbumPicker(graph) { screen = Screen.HOME }
+    }
+}
+
+@Composable
+private fun PickFolderScreen(graph: AppGraph, onDone: () -> Unit, choose: suspend (FolderRef) -> Unit) {
+    val api = remember { graph.api() }
+    val scope = rememberCoroutineScope()
+    if (api == null) {
+        LaunchedEffect(Unit) { onDone() } // signed out meanwhile
+    } else {
+        FolderPicker(api, onCancel = onDone) { picked ->
+            scope.launch {
+                choose(picked)
+                onDone()
+            }
+        }
     }
 }
 

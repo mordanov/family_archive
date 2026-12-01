@@ -57,7 +57,13 @@ private fun autoUploadPermissions(): Array<String> =
     }
 
 @Composable
-fun HomeScreen(graph: AppGraph, onPickFolder: () -> Unit, onPickAlbums: () -> Unit) {
+fun HomeScreen(
+    graph: AppGraph,
+    shareNotice: String?,
+    onPickFolder: () -> Unit,
+    onPickShareFolder: () -> Unit,
+    onPickAlbums: () -> Unit,
+) {
     val settings = graph.settings
     val scope = rememberCoroutineScope()
     var auto by remember { mutableStateOf(settings.autoUploadEnabled) }
@@ -65,6 +71,7 @@ fun HomeScreen(graph: AppGraph, onPickFolder: () -> Unit, onPickAlbums: () -> Un
     var message by remember { mutableStateOf<String?>(null) }
     // Re-read each time we come back from a picker (this composable leaves the composition meanwhile).
     val folder = remember { settings.destinationFolder }
+    val shareFolder = remember { settings.shareFolder }
     val albums = remember { settings.albums().map { it.name } }
     val recent by remember { graph.queue.observeRecent() }.collectAsStateWithLifecycle(initialValue = emptyList())
 
@@ -104,7 +111,7 @@ fun HomeScreen(graph: AppGraph, onPickFolder: () -> Unit, onPickAlbums: () -> Un
             mobile = on
             graph.applySettings(restartUploads = true)
         }
-        Text("Folder: ${folder?.label ?: "not chosen"}")
+        Text("Auto-upload folder: ${folder?.label ?: "not chosen"}")
         OutlinedButton(onClick = onPickFolder) { Text("Choose folder") }
         Text("Albums: " + if (albums.isEmpty()) "none" else albums.joinToString(", "))
         OutlinedButton(onClick = onPickAlbums) { Text("Choose albums") }
@@ -115,6 +122,10 @@ fun HomeScreen(graph: AppGraph, onPickFolder: () -> Unit, onPickAlbums: () -> Un
         if (auto && folder == null) Text("Choose a folder to start uploading.", color = MaterialTheme.colorScheme.error)
         if (auto && albums.isEmpty()) Text("Choose at least one album.", color = MaterialTheme.colorScheme.error)
         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        HorizontalDivider()
+        Text("Folder for Share: ${shareFolder?.label ?: "not chosen"}")
+        OutlinedButton(onClick = onPickShareFolder) { Text("Choose folder for Share") }
+        shareNotice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         HorizontalDivider()
         LazyColumn {
             items(recent, key = { it.id }) { item -> RecentRow(item) { scope.launch { graph.retry(item) } } }
