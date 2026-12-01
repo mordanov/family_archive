@@ -15,6 +15,7 @@ import com.familyarchive.uploader.queue.UploadStatus
 import retrofit2.HttpException
 import java.io.FileNotFoundException
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 class UploadWorker(
     context: Context,
@@ -33,12 +34,23 @@ class UploadWorker(
                     is UploadOutcome.Skipped -> queue.markFinished(item.id, UploadStatus.SKIPPED)
                 }
             } catch (e: HttpException) {
-                if (e.code() >= 500) return Result.retry()
-                queue.markFailed(item.id, "HTTP ${e.code()}")
+                when (e.code()) {
+                    // Auth problem is not the item's fault: keep the queue intact until re-login.
+                    401, 403 -> return Result.failure()
+                    408, 429 -> return Result.retry()
+                    in 500..599 -> return Result.retry()
+                    else -> queue.markFailed(item.id, "HTTP ${e.code()}")
+                }
+            } catch (e: SourceChangedException) {
+                queue.markFailed(item.id, "source changed")
             } catch (e: FileNotFoundException) {
                 queue.markFailed(item.id, "source missing")
             } catch (e: IOException) {
                 return Result.retry()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                queue.markFailed(item.id, e.toString().take(500))
             }
         }
     }

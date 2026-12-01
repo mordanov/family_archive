@@ -56,10 +56,10 @@ class UploadWorkerTest {
         db.close()
     }
 
-    private suspend fun enqueueFile(content: String): Long {
+    private suspend fun enqueueFile(content: String, declaredSize: Long? = null): Long {
         val file = File.createTempFile("skel", ".txt").apply { writeText(content) }
         return db.uploadQueue().enqueue(
-            UploadItem(uri = file.toURI().toString(), name = "skel.txt", size = file.length(),
+            UploadItem(uri = file.toURI().toString(), name = "skel.txt", size = declaredSize ?: file.length(),
                 mime = "text/plain", source = UploadSource.SHARE, folderId = 1),
         )
     }
@@ -123,5 +123,53 @@ class UploadWorkerTest {
 
         assertEquals(ListenableWorker.Result.retry(), worker().doWork())
         assertEquals(UploadStatus.PENDING, db.uploadQueue().get(id)!!.status)
+    }
+
+    @Test
+    fun unauthorizedStopsWithoutFailingQueuedItems() = runTest {
+        val first = enqueueFile("hello")
+        val second = enqueueFile("world")
+        server.enqueue(MockResponse().setResponseCode(401).setBody("""{"detail":"Invalid device token"}"""))
+
+        assertEquals(ListenableWorker.Result.failure(), worker().doWork())
+        assertEquals(1, server.requestCount)
+        assertEquals(UploadStatus.PENDING, db.uploadQueue().get(first)!!.status)
+        assertEquals(UploadStatus.PENDING, db.uploadQueue().get(second)!!.status)
+    }
+
+    @Test
+    fun rateLimitedRequestsRetry() = runTest {
+        val id = enqueueFile("hello")
+        server.enqueue(MockResponse().setResponseCode(429))
+
+        assertEquals(ListenableWorker.Result.retry(), worker().doWork())
+        assertEquals(UploadStatus.PENDING, db.uploadQueue().get(id)!!.status)
+    }
+
+    @Test
+    fun unexpectedErrorFailsItemAndQueueContinues() = runTest {
+        val broken = enqueueFile("hello")
+        val next = enqueueFile("hello")
+        server.enqueue(json("<html>proxy error</html>"))
+        server.enqueue(json(INIT_SKIPPED))
+
+        assertEquals(ListenableWorker.Result.success(), worker().doWork())
+        assertEquals(UploadStatus.FAILED, db.uploadQueue().get(broken)!!.status)
+        assertEquals(UploadStatus.SKIPPED, db.uploadQueue().get(next)!!.status)
+    }
+
+    @Test
+    fun sourceLargerThanDeclaredFailsWithoutCompleting() = runTest {
+        val id = enqueueFile("hello world", declaredSize = 5)
+        server.enqueue(json(INIT_UPLOADING))
+        server.enqueue(json("""{"part_number":1,"size":5,"etag":"e"}"""))
+
+        assertEquals(ListenableWorker.Result.success(), worker().doWork())
+        server.takeRequest()
+        assertEquals("hello", server.takeRequest().body.readUtf8())
+        assertEquals(2, server.requestCount)
+        val item = db.uploadQueue().get(id)!!
+        assertEquals(UploadStatus.FAILED, item.status)
+        assertEquals("source changed", item.error)
     }
 }

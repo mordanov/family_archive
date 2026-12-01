@@ -31,9 +31,11 @@ class Uploader(private val api: ArchiveApi, private val streams: StreamOpener) {
         withContext(Dispatchers.IO) {
             streams.open(item.uri).use { input ->
                 for (part in 1..up.totalParts) {
-                    val bytes = readChunk(input, up.chunkSize)
+                    val offset = (part - 1).toLong() * up.chunkSize
+                    val bytes = readChunk(input, minOf(up.chunkSize.toLong(), item.size - offset).toInt())
                     api.putPart(up.id, part, bytes.toRequestBody(OCTET)).close()
                 }
+                if (input.read() != -1) throw SourceChangedException()
             }
         }
         return UploadOutcome.Done(api.completeUpload(up.id).file.id)
@@ -50,3 +52,6 @@ internal fun readChunk(input: InputStream, size: Int): ByteArray {
     }
     return if (off == size) buf else buf.copyOf(off)
 }
+
+/** The source has more bytes than the size recorded when it was queued. */
+class SourceChangedException : Exception("source changed")
