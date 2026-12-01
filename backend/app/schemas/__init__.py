@@ -246,3 +246,60 @@ class DeviceTokenOut(_ORM):
     name: str
     created_at: datetime
     last_used_at: datetime | None
+
+
+# ---------- device pairing / devices ----------
+DeviceKind = Literal["phone", "tv"]
+
+
+class PairingCreate(BaseModel):
+    device_name: str = Field(min_length=1, max_length=100)
+    device_kind: DeviceKind
+
+
+class PairingCreated(BaseModel):
+    pairing_id: uuid_lib.UUID
+    code: str
+    poll_secret: str
+    expires_at: datetime
+    poll_interval: int = 3
+
+
+class PairingPoll(BaseModel):
+    poll_secret: str = Field(min_length=1, max_length=128)
+
+
+class PairingToken(BaseModel):
+    token: str
+    device_token_id: int
+
+
+class PairingConfirm(BaseModel):
+    code: str = Field(pattern=r"^\d{6}$")
+
+
+class PairingConfirmed(BaseModel):
+    device_name: str
+    device_kind: DeviceKind
+
+
+class DeviceOut(BaseModel):
+    id: int
+    name: str
+    kind: DeviceKind
+    owner_username: str
+    requested_at: datetime
+    request_ip: str | None
+    confirmed_at: datetime
+    last_used_at: datetime | None
+
+
+# ---------- media ----------
+class StreamUrlOut(BaseModel):
+    url: str
+    expires_at: datetime
+
+
+class MediaPage(BaseModel):
+    files: list[FileOut]
+    next_cursor: str | None = None

@@ -33,6 +33,8 @@ os.environ.setdefault("ARCHIVE_USER1_PASSWORD", "testpass")
 os.environ.setdefault("ARCHIVE_USER2_USERNAME", "")
 os.environ.setdefault("ARCHIVE_USER2_PASSWORD", "")
 os.environ.setdefault("MAX_LOGIN_ATTEMPTS_PER_15MIN", "1000")
+os.environ.setdefault("PAIRING_CREATE_PER_10MIN", "1000")
+os.environ.setdefault("PAIRING_CONFIRM_PER_10MIN", "1000")
 
 
 @pytest.fixture(scope="session")

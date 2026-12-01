@@ -53,9 +53,40 @@ class DeviceToken(Base):
     user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    kind: Mapped[str] = mapped_column(String(8), nullable=False, server_default=text("'phone'"))
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    request_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (CheckConstraint("kind IN ('phone', 'tv')", name="ck_device_tokens_kind"),)
+
+
+class DevicePairing(Base):
+    __tablename__ = "device_pairings"
+
+    id: Mapped[uuid_lib.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid_lib.uuid4)
+    code: Mapped[str] = mapped_column(String(6), nullable=False)
+    poll_secret_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    device_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    device_kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, server_default=text("'pending'"))
+    confirmed_by: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    request_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("device_kind IN ('phone', 'tv')", name="ck_device_pairings_kind"),
+        CheckConstraint(
+            "status IN ('pending', 'confirmed', 'consumed', 'expired')", name="ck_device_pairings_status"
+        ),
+        Index("uq_device_pairings_code_pending", "code", unique=True, postgresql_where=text("status = 'pending'")),
+        Index("ix_device_pairings_expires_at", "expires_at"),
+    )
 
 
 class Folder(Base):
