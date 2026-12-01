@@ -16,14 +16,14 @@ class SessionManagerTest {
 
     @Test
     fun startsSignedOutWithoutAToken() {
-        val sessions = SessionManager(FakeTokenStore(), apiFor)
+        val sessions = SessionManager(FakeTokenStore(), apiFor = apiFor)
 
         assertTrue(sessions.state.value is AuthState.SignedOut)
     }
 
     @Test
     fun startsSignedInWithAStoredToken() {
-        val sessions = SessionManager(FakeTokenStore(base, "tv-token"), apiFor)
+        val sessions = SessionManager(FakeTokenStore(base, "tv-token"), apiFor = apiFor)
 
         val state = sessions.state.value as AuthState.SignedIn
         assertEquals(base, state.session.baseUrl)
@@ -32,7 +32,7 @@ class SessionManagerTest {
     @Test
     fun pairingThenSignOutChangesStateAndClearsTheToken() {
         val tokens = FakeTokenStore()
-        val sessions = SessionManager(tokens, apiFor)
+        val sessions = SessionManager(tokens, apiFor = apiFor)
         val signedOut = sessions.state.value
 
         tokens.save(base, "tv-token")
@@ -50,5 +50,27 @@ class SessionManagerTest {
         assertNull(tokens.serverUrl)
         // A burst of 401s (many thumbnails) must not restart the pairing screen again and again.
         assertSame(afterSignOut, sessions.state.value)
+    }
+
+    @Test
+    fun theCachedProfileGoesWithTheToken() {
+        val tokens = FakeTokenStore(base, "tv-token")
+        val profiles = InMemoryProfileStore()
+        val guest = DeviceProfile(Role.Guest, 337, "Guest")
+        profiles.save(guest)
+        val sessions = SessionManager(tokens, profiles, apiFor)
+        val cachedAtStart = (sessions.state.value as AuthState.SignedIn).session.profiles.current.value
+
+        sessions.signOut()
+        val afterSignOut = profiles.profile
+        profiles.save(guest)
+        tokens.save(base, "new-token")
+        sessions.onPaired()
+
+        assertEquals(guest, cachedAtStart)
+        assertNull(afterSignOut)
+        // A new pairing may have another role: its profile must come from the server, not the old cache.
+        assertNull(profiles.profile)
+        assertNull((sessions.state.value as AuthState.SignedIn).session.profiles.current.value)
     }
 }

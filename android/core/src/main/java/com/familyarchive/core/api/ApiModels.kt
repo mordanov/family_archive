@@ -70,6 +70,25 @@ data class FolderListingDto(
 )
 
 @Serializable
+data class BreadcrumbDto(val id: Long, val name: String)
+
+/** `GET /folders/{id}`; for a guest token the breadcrumb starts at the guest root. */
+@Serializable
+data class FolderDetailDto(val folder: FolderDto, val breadcrumb: List<BreadcrumbDto> = emptyList())
+
+const val ROLE_FAMILY = "family"
+const val ROLE_GUEST = "guest"
+
+/** `GET /auth/me`. Phone tokens and web sessions are always [ROLE_FAMILY] with the archive root. */
+@Serializable
+data class MeDto(
+    val id: Long,
+    val username: String,
+    val role: String = ROLE_FAMILY,
+    @SerialName("root_folder_id") val rootFolderId: Long = 1,
+)
+
+@Serializable
 data class FolderCreateDto(@SerialName("parent_id") val parentId: Long, val name: String)
 
 const val DEVICE_KIND_TV = "tv"

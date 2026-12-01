@@ -8,8 +8,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-class BrowseViewModel(api: ArchiveApi) : ViewModel() {
-    private val browser = Browser(api)
+class BrowseViewModel(api: ArchiveApi, root: suspend () -> Crumb) : ViewModel() {
+    private val browser = Browser(api, root)
     val state: StateFlow<BrowserState> = browser.state
     private var navigation: Job? = null
 

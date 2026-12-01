@@ -218,6 +218,11 @@ TV:  GET /auth/me                                             → {id, username,
   a `file_id`'s folder must be in that subtree, otherwise `404`. Recent/Random are filtered to the subtree
   and folder breadcrumbs start at the guest root. Endpoints read the caller's scope via the `Scope`
   dependency. Sessions and family tokens are unaffected.
+- **TV root.** On every start (and right after pairing) the TV calls `/auth/me` (+ `GET /folders/{root}` for a
+  guest, for the root's name) and caches role/root next to the token; the cache is cleared on sign-out/401
+  and on a new pairing. Browse starts at that root (crumb "Home" for family, the folder name for guest);
+  offline it uses the cache. A guest TV shows a "Гость" badge in the top nav; a `403` is shown as
+  "Not allowed" and does not sign the TV out.
 - The TV loads originals and videos **directly from S3**: `GET /files/{id}/stream-url` returns a 6-hour
   presigned GET URL with `response-content-type` set; the VPS serves only JSON and thumbnails.
 - `GET /media/recent` (keyset cursor on `created_at DESC, id DESC`) and `GET /media/random` (images only)

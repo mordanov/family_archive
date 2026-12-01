@@ -3,19 +3,16 @@ package com.familyarchive.tv.browse
 import com.familyarchive.core.api.FileDto
 import com.familyarchive.core.api.FolderDto
 
-const val ROOT_FOLDER_ID = 1L
-
 /** One breadcrumb = one level of the navigation stack. */
 data class Crumb(val id: Long, val name: String)
-
-val HOME = Crumb(ROOT_FOLDER_ID, "Home")
 
 /**
  * The open folder: sub-folders first, then its images/videos (other files are hidden on the TV).
  * [focusKey] names the tile to focus once the listing is shown ([folderKey]/[mediaKey]); null = first tile.
+ * [path] is empty until the root folder is known.
  */
 data class BrowserState(
-    val path: List<Crumb> = listOf(HOME),
+    val path: List<Crumb> = emptyList(),
     val folders: List<FolderDto> = emptyList(),
     val media: List<FileDto> = emptyList(),
     val nextCursor: String? = null,

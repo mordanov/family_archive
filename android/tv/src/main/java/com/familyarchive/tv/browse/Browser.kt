@@ -13,15 +13,31 @@ import kotlinx.coroutines.flow.update
 /** Load the next page when a tile this close to the end gets focus. */
 const val PREFETCH_DISTANCE = 10
 
-/** Folder navigation for the TV grid. Call from one coroutine context (the ViewModel's main scope). */
-class Browser(private val api: ArchiveApi) {
+/**
+ * Folder navigation for the TV grid. Call from one coroutine context (the ViewModel's main scope).
+ * [root] resolves the token's root folder (family: the archive root, guest: its own subtree).
+ */
+class Browser(private val api: ArchiveApi, private val root: suspend () -> Crumb) {
     private val _state = MutableStateFlow(BrowserState())
     val state: StateFlow<BrowserState> = _state.asStateFlow()
 
-    /** (Re)loads the current folder's first page, keeping the focus target. */
+    /** (Re)loads the current folder's first page, keeping the focus target; first resolves the root. */
     suspend fun reload() {
         val s = _state.value
-        load(s.path, s.focusKey)
+        if (s.path.isEmpty()) start() else load(s.path, s.focusKey)
+    }
+
+    private suspend fun start() {
+        _state.value = BrowserState(loading = true)
+        val rootCrumb = try {
+            root()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            updateIfStill(emptyList()) { it.copy(loading = false, error = errorMessage(e)) }
+            return
+        }
+        load(listOf(rootCrumb), focusKey = null)
     }
 
     suspend fun open(folder: FolderDto) = load(_state.value.path + Crumb(folder.id, folder.name), focusKey = null)

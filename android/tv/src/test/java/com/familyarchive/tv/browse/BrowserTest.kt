@@ -21,11 +21,14 @@ import org.junit.Test
 class BrowserTest {
     private val server = MockWebServer()
     private lateinit var browser: Browser
+    private val home = Crumb(1, "Home")
 
     @Before fun setUp() {
         server.start()
-        browser = Browser(ApiFactory.create(server.url("/api/v1/").toString(), OkHttpClient()))
+        browser = Browser(api()) { home }
     }
+
+    private fun api() = ApiFactory.create(server.url("/api/v1/").toString(), OkHttpClient())
 
     @After fun tearDown() { server.shutdown() }
 
@@ -40,7 +43,7 @@ class BrowserTest {
 
         val state = browser.state.value
         assertEquals("/api/v1/folders/1/children", server.takeRequest().path)
-        assertEquals(listOf(HOME), state.path)
+        assertEquals(listOf(home), state.path)
         assertEquals(listOf("Kids"), state.folders.map { it.name })
         assertEquals(listOf("beach.jpg", "clip.mp4"), state.media.map { it.name })
         assertFalse(state.loading)
@@ -64,7 +67,7 @@ class BrowserTest {
         assertEquals(listOf("cake.jpg"), inKids.media.map { it.name })
         assertNull(inKids.focusKey)
         assertTrue(wentUp)
-        assertEquals(listOf(HOME), atRoot.path)
+        assertEquals(listOf(home), atRoot.path)
         assertEquals("f2", atRoot.focusKey)
         assertEquals(0, atRoot.indexOfKey(atRoot.focusKey!!))
         assertFalse(wentUpAgain)
@@ -108,6 +111,48 @@ class BrowserTest {
         assertFalse(failed.loading)
         assertNull(browser.state.value.error)
         assertEquals(1, browser.state.value.media.size)
+    }
+
+    @Test
+    fun startsAtTheResolvedRoot() = runTest {
+        server.enqueue(jsonResponse(listingJson(files = listOf(fileJson(11, "guest.jpg", folderId = 337)))))
+        val guest = Browser(api()) { Crumb(337, "Guest") }
+
+        guest.reload()
+
+        assertEquals("/api/v1/folders/337/children", server.takeRequest().path)
+        assertEquals(listOf(Crumb(337, "Guest")), guest.state.value.path)
+        assertFalse(guest.up())
+    }
+
+    @Test
+    fun unknownRootShowsTheErrorAndRetryResolvesItAgain() = runTest {
+        server.enqueue(jsonResponse(listingJson(files = listOf(fileJson(11, "beach.jpg")))))
+        var attempts = 0
+        val browser = Browser(api()) {
+            if (++attempts == 1) throw java.io.IOException("offline")
+            home
+        }
+
+        browser.reload()
+        val failed = browser.state.value
+        browser.reload()
+
+        assertEquals("No connection to the server", failed.error)
+        assertFalse(failed.loading)
+        assertEquals(emptyList<Crumb>(), failed.path)
+        assertEquals(listOf(home), browser.state.value.path)
+        assertEquals(1, browser.state.value.media.size)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun forbiddenIsShownAsNotAllowed() = runTest {
+        server.enqueue(jsonResponse("""{"detail":"Not allowed for guest devices"}""", 403))
+
+        browser.reload()
+
+        assertEquals("Not allowed on this TV", browser.state.value.error)
     }
 
     @Test

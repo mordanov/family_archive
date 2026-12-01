@@ -49,7 +49,8 @@ fun TvRoot(graph: TvGraph) {
 @Composable
 private fun SignedIn(graph: TvGraph, session: Session) {
     // The grids' ViewModels outlive the full-screen screens, so Back returns to the same listing.
-    val browse = viewModel(key = "browse-${session.id}") { BrowseViewModel(session.api) }
+    val browse = viewModel(key = "browse-${session.id}") { BrowseViewModel(session.api) { session.profiles.refresh().rootCrumb } }
+    val profile by session.profiles.current.collectAsStateWithLifecycle()
     val recent = viewModel(key = "recent-${session.id}") { RecentViewModel(session.api) }
     val streamUrls = remember(session.id) { StreamUrls(session.api) }
     var nav by remember(session.id) { mutableStateOf(NavStack()) }
@@ -78,6 +79,7 @@ private fun SignedIn(graph: TvGraph, session: Session) {
                     }
                 },
                 onPhotoFrame = { nav = nav.open(Screen.PhotoFrame) },
+                guest = profile?.isGuest == true,
             )
             Spacer(Modifier.height(16.dp))
             when (top.section) {

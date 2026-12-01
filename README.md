@@ -119,7 +119,8 @@ Codes expire after 10 minutes; the TV then shows a new one automatically.
 - **Family** (default) — the TV sees the whole archive.
 - **Guest** — the TV sees only the Guest folder (setting `GUEST_FOLDER_ID`, default `337`) and everything
   under it: folders, Recent and the Photo frame. Every other request made with its token is refused by the
-  server (`403`; ids outside the Guest folder are `404`).
+  server (`403`; ids outside the Guest folder are `404`). A guest TV opens at the Guest folder and shows a
+  "Гость" badge.
 
 The role is fixed at pairing; to change it, revoke the TV and pair it again. Phones are always Family.
 

@@ -8,6 +8,7 @@ import com.familyarchive.core.api.ApiFactory
 import com.familyarchive.core.auth.EncryptedTokenStore
 import com.familyarchive.core.auth.TokenStore
 import com.familyarchive.tv.auth.SessionManager
+import com.familyarchive.tv.auth.SharedPrefsProfileStore
 import com.familyarchive.tv.data.TvDatabase
 import com.familyarchive.tv.net.tvHttpClient
 import com.familyarchive.tv.pairing.PairingFlow
@@ -24,7 +25,7 @@ class TvGraph(context: Context) {
 
     // `sessions` is lazy because the client's 401 callback and the session's API factory refer to each other.
     val http: OkHttpClient = tvHttpClient(tokens) { sessions.signOut() }
-    val sessions: SessionManager by lazy { SessionManager(tokens) { ApiFactory.create(it, http) } }
+    val sessions: SessionManager by lazy { SessionManager(tokens, SharedPrefsProfileStore(context)) { ApiFactory.create(it, http) } }
 
     /** Thumbnails and photos share [http], so they carry the token (archive only) and notice revocation. */
     val imageLoader: ImageLoader = ImageLoader.Builder(context)

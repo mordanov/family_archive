@@ -49,3 +49,9 @@ fun mediaPageJson(files: List<String>, nextCursor: String? = null) =
 
 fun streamUrlJson(url: String, expiresAt: String = "2026-12-01T16:00:00Z") =
     """{"url":"$url","expires_at":"$expiresAt"}"""
+
+fun meJson(role: String = "family", rootFolderId: Long = 1) =
+    """{"id":1,"username":"alex","role":"$role","root_folder_id":$rootFolderId}"""
+
+fun folderDetailJson(id: Long, name: String, parentId: Long = 1) =
+    """{"folder":${folderJson(id, name, parentId)},"breadcrumb":[{"id":$id,"name":"$name"}]}"""
