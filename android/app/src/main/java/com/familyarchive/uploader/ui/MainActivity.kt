@@ -75,10 +75,8 @@ private fun LoginScreen(graph: AppGraph, onLoggedIn: () -> Unit) {
 @Composable
 private fun HomeScreen(graph: AppGraph) {
     val items by graph.queue.observeRecent().collectAsStateWithLifecycle(initialValue = emptyList())
-    val scope = rememberCoroutineScope()
 
     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Button(onClick = { scope.launch { graph.enqueueSkeletonTest() } }) { Text("Test upload") }
         LazyColumn {
             items(items, key = { it.id }) { Text("${it.name} — ${it.status}${it.error?.let { e -> " ($e)" } ?: ""}") }
         }
