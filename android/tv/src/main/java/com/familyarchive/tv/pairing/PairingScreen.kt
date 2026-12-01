@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Button
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -49,11 +50,17 @@ fun PairingScreen(vm: PairingViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     // From the code/error views Back returns to the address form; on the form it leaves the app.
     BackHandler(enabled = state !is PairingState.EnterServer) { vm.editServer() }
+    // Polling must not outlive the foreground: each expired code would otherwise create a new pairing.
+    LifecycleStartEffect(vm) {
+        vm.resume()
+        onStopOrDispose { vm.pause() }
+    }
     Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.Center) {
         when (val s = state) {
             is PairingState.EnterServer -> ServerForm(s.serverUrl, onSubmit = vm::start)
             PairingState.Requesting -> Text("Requesting a code…", style = MaterialTheme.typography.headlineSmall)
             is PairingState.ShowCode -> CodePanel(s)
+            PairingState.CodeExpired -> ExpiredPanel(onNewCode = vm::retry)
             is PairingState.Failed -> ErrorPanel(s.message, onRetry = vm::retry)
             PairingState.Paired -> Text("Connected", style = MaterialTheme.typography.headlineSmall)
         }
@@ -110,6 +117,19 @@ private fun CodePanel(s: PairingState.ShowCode) {
         Text(s.code, fontSize = 120.sp, fontWeight = FontWeight.Bold, letterSpacing = 16.sp)
         Text("Expires in %d:%02d".format(secondsLeft / 60, secondsLeft % 60), style = MaterialTheme.typography.titleMedium)
     }
+}
+
+@Composable
+private fun ExpiredPanel(onNewCode: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        Text("Code expired — press OK for a new code", style = MaterialTheme.typography.headlineSmall)
+        Button(onClick = onNewCode, modifier = Modifier.focusRequester(focus)) { Text("Get a new code") }
+    }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
 private fun secondsUntil(at: Instant): Long = Duration.between(Instant.now(), at).seconds.coerceAtLeast(0)

@@ -10,22 +10,24 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/** [pair] is [PairingFlow.run]: drives one pairing attempt, returns true once paired. */
 class PairingViewModel(
-    private val flow: PairingFlow,
+    private val pair: suspend (serverUrl: String, onState: (PairingState) -> Unit) -> Boolean,
     private val onPaired: () -> Unit,
 ) : ViewModel() {
     private var serverUrl = DEFAULT_SERVER_URL
     private var job: Job? = null
+    private var paused = false
     private val _state = MutableStateFlow<PairingState>(PairingState.EnterServer(serverUrl))
     val state: StateFlow<PairingState> = _state.asStateFlow()
 
     fun start(serverUrl: String) {
         this.serverUrl = serverUrl.trim()
+        paused = false
         job?.cancel()
         job = viewModelScope.launch {
             try {
-                flow.run(this@PairingViewModel.serverUrl) { _state.value = it }
-                onPaired()
+                if (pair(this@PairingViewModel.serverUrl) { _state.value = it }) onPaired()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -37,7 +39,22 @@ class PairingViewModel(
     fun retry() = start(serverUrl)
 
     fun editServer() {
+        paused = false
         job?.cancel()
         _state.value = PairingState.EnterServer(serverUrl)
+    }
+
+    /** App left the foreground: stop polling so no codes are created in the background. */
+    fun pause() {
+        val s = _state.value
+        if (s !is PairingState.Requesting && s !is PairingState.ShowCode) return
+        job?.cancel()
+        paused = true
+        _state.value = PairingState.Requesting
+    }
+
+    /** Back in the foreground: the old code may have expired meanwhile, so request a fresh one. */
+    fun resume() {
+        if (paused) start(serverUrl)
     }
 }

@@ -24,7 +24,7 @@ fun TvRoot(graph: TvGraph) {
     val auth by graph.sessions.state.collectAsStateWithLifecycle()
     when (val a = auth) {
         is AuthState.SignedOut -> {
-            val vm = viewModel(key = "pairing-${a.id}") { PairingViewModel(graph.pairingFlow(), graph.sessions::onPaired) }
+            val vm = viewModel(key = "pairing-${a.id}") { PairingViewModel(graph.pairingFlow()::run, graph.sessions::onPaired) }
             PairingScreen(vm)
         }
         is AuthState.SignedIn -> SignedIn(a.session)

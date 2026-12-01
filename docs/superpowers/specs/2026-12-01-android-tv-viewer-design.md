@@ -98,7 +98,9 @@ Endpoints:
    `POST /auth/pairings` and shows the large code with "Open Devices on the website and enter this code"
    and a countdown.
 2. The TV polls every 3 s. On `200` it stores the token (`TokenStore`, encrypted) and opens the root folder.
-   On `410` it shows "Code expired" and requests a new code automatically.
+   On `410` it shows "Code expired" and requests a new code automatically, up to 3 codes in total;
+   after that it shows "Code expired — press OK for a new code". Polling stops while the app is in the
+   background; on return a fresh code is requested.
 3. Browser screen: breadcrumbs row, then a `LazyVerticalGrid` (5 columns on 1080p): folder tiles, then
    image/video tiles (256 px thumbnail, video badge with play icon). Pages load as focus nears the end.
    OK on a folder opens it, Back goes up a level (at the root, Back exits).
@@ -137,7 +139,7 @@ list root → open first image (stream-url requested). A manual test on the TV c
 |-----------|-----------|
 | No network / server down | Full-screen "No connection", Retry button focused; keeps the current location |
 | 401 / token revoked | Clear token → pairing screen |
-| Pairing code expired | New code requested automatically |
+| Pairing code expired | New code requested automatically (max 3 codes, then on OK press) |
 | Presigned URL expired (403 from S3) | Refresh the URL once, resume playback/loading |
 | Image decode fails (unsupported/corrupt) | Placeholder tile/viewer with "Cannot show this file"; navigation continues |
 | Video codec unsupported | Player error message "This video format isn't supported on this TV"; Back works |

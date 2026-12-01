@@ -9,6 +9,8 @@ import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Before
@@ -37,7 +39,7 @@ class PairingFlowTest {
         server.enqueue(jsonResponse("""{"token":"tv-token","device_token_id":7}"""))
         val states = mutableListOf<PairingState>()
 
-        flow.run(serverInput) { states += it }
+        assertTrue(flow.run(serverInput) { states += it })
 
         assertEquals(
             listOf(
@@ -73,6 +75,24 @@ class PairingFlowTest {
         assertEquals(PairingState.Paired, states.last())
         listOf("/api/v1/auth/pairings", "/api/v1/auth/pairings/p1/poll", "/api/v1/auth/pairings", "/api/v1/auth/pairings/p2/poll")
             .forEach { assertEquals(it, server.takeRequest().path) }
+    }
+
+    @Test
+    fun stopsRenewingAfterMaxCodesAndReportsExpiry() = runTest {
+        flow = PairingFlow(tokens, { ApiFactory.create(it, OkHttpClient()) }, deviceName = "Test TV", maxCodes = 2)
+        server.enqueue(jsonResponse(pairingCreatedJson(id = "p1", code = "111111"), 201))
+        server.enqueue(jsonResponse("""{"detail":"Pairing expired or already used"}""", 410))
+        server.enqueue(jsonResponse(pairingCreatedJson(id = "p2", code = "222222"), 201))
+        server.enqueue(jsonResponse("""{"detail":"Pairing expired or already used"}""", 410))
+        val states = mutableListOf<PairingState>()
+
+        val paired = flow.run(serverInput) { states += it }
+
+        assertFalse(paired)
+        assertEquals(listOf("111111", "222222"), states.filterIsInstance<PairingState.ShowCode>().map { it.code })
+        assertEquals(PairingState.CodeExpired, states.last())
+        assertEquals(4, server.requestCount)
+        assertNull(tokens.token)
     }
 
     @Test
