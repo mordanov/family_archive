@@ -1,0 +1,43 @@
+package com.familyarchive.tv.browse
+
+import com.familyarchive.core.api.FileDto
+import com.familyarchive.core.api.FolderDto
+
+const val ROOT_FOLDER_ID = 1L
+
+/** One breadcrumb = one level of the navigation stack. */
+data class Crumb(val id: Long, val name: String)
+
+val HOME = Crumb(ROOT_FOLDER_ID, "Home")
+
+/**
+ * The open folder: sub-folders first, then its images/videos (other files are hidden on the TV).
+ * [focusKey] names the tile to focus once the listing is shown ([folderKey]/[mediaKey]); null = first tile.
+ */
+data class BrowserState(
+    val path: List<Crumb> = listOf(HOME),
+    val folders: List<FolderDto> = emptyList(),
+    val media: List<FileDto> = emptyList(),
+    val nextCursor: String? = null,
+    val loading: Boolean = false,
+    val error: String? = null,
+    val focusKey: String? = null,
+) {
+    val current: Crumb get() = path.last()
+    val tileCount: Int get() = folders.size + media.size
+
+    /** Grid index of the tile with [key], or -1. */
+    fun indexOfKey(key: String): Int {
+        val folderIndex = folders.indexOfFirst { folderKey(it.id) == key }
+        if (folderIndex >= 0) return folderIndex
+        val mediaIndex = media.indexOfFirst { mediaKey(it.id) == key }
+        return if (mediaIndex >= 0) folders.size + mediaIndex else -1
+    }
+}
+
+fun folderKey(id: Long) = "f$id"
+fun mediaKey(id: Long) = "m$id"
+
+fun FileDto.isImage() = contentType.startsWith("image/")
+fun FileDto.isVideo() = contentType.startsWith("video/")
+fun FileDto.isMedia() = isImage() || isVideo()
