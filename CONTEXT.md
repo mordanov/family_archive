@@ -19,3 +19,19 @@ _Avoid_: send-to, import
 **Watermark**:
 The moment an album was enabled for auto-upload; only media added after it is uploaded.
 _Avoid_: cursor, since-date
+
+**Pairing code**:
+A short-lived 6-digit code shown on a TV; a signed-in user enters it on the website to issue that TV a device token.
+_Avoid_: PIN, activation code
+
+**Device**:
+A phone or TV holding a device token; listed on the website's Devices page, where it can be revoked.
+_Avoid_: client, session
+
+**Photo frame**:
+Full-screen display of random archive photos on the TV, meant to run unattended.
+_Avoid_: screensaver (that is the Android system feature that may host it), ambient mode
+
+**Resume position**:
+Where playback of a video stopped on a given TV, stored only on that TV.
+_Avoid_: bookmark, progress
