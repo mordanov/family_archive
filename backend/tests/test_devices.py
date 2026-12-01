@@ -54,3 +54,61 @@ async def test_list_all_active_includes_every_user(client):
     assert gone_id not in by_id
     ids = [token.id for token, _ in rows]
     assert ids.index(theirs_id) < ids.index(mine_id)
+
+
+async def test_devices_lists_all_family_devices(auth_client):
+    other_id, other_name = await _make_user()
+    dev_id, _ = await _token_for(other_id, "Grandma TV", kind="tv", ip="192.168.1.20")
+
+    r = await auth_client.get("/api/v1/devices")
+    assert r.status_code == 200, r.text
+    item = {d["id"]: d for d in r.json()}[dev_id]
+    assert set(item) == {
+        "id", "name", "kind", "owner_username", "requested_at", "request_ip", "confirmed_at", "last_used_at",
+    }
+    assert item["name"] == "Grandma TV"
+    assert item["kind"] == "tv"
+    assert item["owner_username"] == other_name
+    assert item["request_ip"] == "192.168.1.20"
+    assert item["requested_at"] is not None
+    assert item["confirmed_at"] is not None
+    assert item["last_used_at"] is None
+
+
+async def test_any_member_can_revoke_any_device(auth_client):
+    from sqlalchemy import select
+    from app.models import AuditLog
+
+    other_id, _ = await _make_user()
+    dev_id, raw = await _token_for(other_id, "Member phone")
+    bearer = {"Authorization": f"Bearer {raw}"}
+    assert (await auth_client.get("/api/v1/auth/me", headers=bearer)).status_code == 200
+
+    r = await auth_client.delete(f"/api/v1/devices/{dev_id}", headers=HDR)
+    assert r.status_code == 204, r.text
+    assert (await auth_client.get("/api/v1/auth/me", headers=bearer)).status_code == 401
+    assert dev_id not in {d["id"] for d in (await auth_client.get("/api/v1/devices")).json()}
+    assert (await auth_client.delete(f"/api/v1/devices/{dev_id}", headers=HDR)).status_code == 404
+
+    async with await _db() as db:
+        logs = (await db.execute(
+            select(AuditLog).where(AuditLog.action == "device_token_revoke", AuditLog.entity_id == dev_id)
+        )).scalars().all()
+    assert len(logs) == 1
+    assert logs[0].user_id == await _tester_id()
+
+
+async def test_devices_requires_auth(client):
+    assert (await client.get("/api/v1/devices")).status_code == 401
+
+
+async def test_revoke_device_requires_csrf(auth_client):
+    dev_id, _ = await _token_for(await _tester_id(), "CSRF phone")
+    assert (await auth_client.delete(f"/api/v1/devices/{dev_id}")).status_code == 403
+
+
+async def test_devices_list_with_bearer(client):
+    _, raw = await _token_for(await _tester_id(), "Bearer TV", kind="tv")
+    r = await client.get("/api/v1/devices", headers={"Authorization": f"Bearer {raw}"})
+    assert r.status_code == 200
+    assert "Bearer TV" in {d["name"] for d in r.json()}
