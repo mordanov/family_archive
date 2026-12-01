@@ -71,6 +71,21 @@ never overwrite: a different file with the same name is stored as `name (2).jpg`
 is skipped. If the folder is deleted in the archive, auto-upload pauses until another folder is chosen;
 if the device token is revoked, the app asks to sign in again.
 
+### TV app (`android/tv`)
+A read-only viewer for Android TV ("Family Archive" in the TV launcher): browse folders with the remote
+and view photos full-screen. See [design spec](./docs/superpowers/specs/2026-12-01-android-tv-viewer-design.md).
+```bash
+cd android
+./gradlew :tv:testDebugUnitTest   # TV unit tests (all modules: ./gradlew testDebugUnitTest)
+./gradlew :tv:installDebug        # install on a TV/emulator connected via adb
+```
+For a real TV enable Developer options → USB/network debugging, then `adb connect <tv-ip>` before
+`installDebug` (or copy `tv/build/outputs/apk/debug/tv-debug.apk` and install it with a file manager).
+On first start the TV shows the server address (`https://archive.miveralta.ru`); press OK, then enter the
+6-digit code under "Connect a TV" on the website's **Devices** page. Revoking the TV there sends it back
+to the code screen. Remote: D-pad moves, OK opens / toggles photo info, ◀ ▶ switch photos, Back goes up.
+Video playback, Recent and the photo frame follow in the next update.
+
 ## Devices and TV pairing
 The **Devices** page (`/devices`, monitor icon in the top bar) lists every phone and TV signed in to the
 archive for **all** family members: name, type, when and from which IP it was requested, who confirmed it,
