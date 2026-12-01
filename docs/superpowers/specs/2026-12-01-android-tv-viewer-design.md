@@ -1,6 +1,6 @@
 # Android TV Viewer — Design
 
-Status: draft from interview answers (2026-12-01), awaiting user review.
+Status: approved 2026-12-01 (A1–A4 confirmed).
 
 ## Goal
 
@@ -31,11 +31,12 @@ device is listed on a web **Devices** page and can be revoked.
   URLs work without a proxy.
 - Shown file types: `image/*` and `video/*` only; folders that contain nothing else still appear (they may have subfolders).
 
-## Assumptions (to confirm at review)
+## Confirmed assumptions
 
-- A1 The Devices page shows the **current user's** devices (phones and TVs), like `GET /auth/device-tokens` today.
+- A1 The Devices page shows the devices of **all family members**, with who requested/confirmed each one and when.
+  Any signed-in family member may revoke any device.
 - A2 App name on the TV is "Family Archive" (same as the phone app).
-- A3 Photos are decoded at screen size (max 3840×2160, 1920×1080 if the display reports FHD); originals are never kept in memory at full resolution.
+- A3 Photos are decoded at **Full HD (1920×1080)** max; originals are never kept in memory at full resolution.
 - A4 Presigned URL lifetime is 6 h; the player refreshes the URL and resumes from the current position if S3 returns 403.
 
 ## Delivery: three stages
@@ -62,7 +63,13 @@ Endpoints:
   Marks the matching pending pairing as `confirmed` by the current user. Returns `{device_name, device_kind}`.
   Returns `404` for an unknown or expired code. Attempts are rate-limited per user.
 - Audit actions: `device_pairing_confirm`, then `device_token_create` at consumption (existing action).
-- `device_tokens` gets a `kind` column (`phone` default, `tv`) for display. The phone login flow stays as it is.
+- `device_tokens` gets columns for the Devices page (same migration): `kind` (`phone` default, `tv`),
+  `requested_at` (pairing creation time; for phone logins = token creation time) and `request_ip`
+  (IP that requested the pairing or did the phone login). The phone login flow stays as it is apart from filling these.
+- `GET /api/v1/devices` (session or Bearer): all non-revoked device tokens of all users, newest first:
+  `{id, name, kind, owner_username, requested_at, request_ip, confirmed_at (= created_at), last_used_at}`.
+- `DELETE /api/v1/devices/{id}` (session + CSRF): revoke any device (family-wide). Audit `device_token_revoke`.
+  The existing per-user `/auth/device-tokens` list/revoke endpoints stay for compatibility.
 
 **Media endpoints.**
 - `GET /api/v1/files/{id}/stream-url` (Bearer or session).
@@ -74,8 +81,8 @@ Endpoints:
 
 **Web: Devices page (`/devices`, link in the Topbar).**
 - A "Connect a TV" form: enter a 6-digit code, then a success toast shows the device name.
-- A table of device tokens: kind icon, name, created, last used, and a "Revoke" button (with confirmation).
-  Revoked tokens are hidden.
+- A table of all family devices (`GET /devices`): kind icon, name, "requested <date> from <IP>",
+  "confirmed by <user> <date>", last used, and a "Revoke" button (with confirmation). Revoked tokens are hidden.
 - A link to download the TV APK (`/android/family-archive-tv.apk`) next to the phone APK.
 
 ### Stage 2 — TV app walking skeleton
@@ -95,7 +102,7 @@ Endpoints:
 3. Browser screen: breadcrumbs row, then a `LazyVerticalGrid` (5 columns on 1080p): folder tiles, then
    image/video tiles (256 px thumbnail, video badge with play icon). Pages load as focus nears the end.
    OK on a folder opens it, Back goes up a level (at the root, Back exits).
-4. OK on a photo opens the **Photo viewer**. It loads via `stream-url` with Coil, decoded at screen size.
+4. OK on a photo opens the **Photo viewer**. It loads via `stream-url` with Coil, decoded at max 1920×1080.
    ◀ ▶ step through images **and videos** of the current folder (videos show their poster with "OK to play").
    OK toggles the info overlay (name, date, size, position `12 / 240`). Back returns to the grid with the
    viewed tile focused.
@@ -144,8 +151,9 @@ list root → open first image (stream-url requested). A manual test on the TV c
   - code uniqueness;
   - `stream-url` is presigned and only issued for media files;
   - `recent` ordering and paging, and soft-deleted files excluded;
-  - `random` returns images only.
-- Web (vitest): the Devices page confirms a code, lists tokens, and revokes one.
+  - `random` returns images only;
+  - `/devices` lists all users' devices with owner/requested info; any user can revoke.
+- Web (vitest): the Devices page confirms a code, lists all family devices, and revokes one.
 - Android `:core` and `:app`: the existing suites stay green after extraction.
 - Android `:tv` (JVM, Robolectric where needed):
   - the pairing state machine;
