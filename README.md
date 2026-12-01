@@ -115,14 +115,23 @@ and when it was last used. Any family member can revoke any device; it is signed
 **Connect a TV:** the TV app shows a 6-digit code. Enter it under "Connect a TV" on the Devices page.
 Codes expire after 10 minutes; the TV then shows a new one automatically.
 
+**Roles:** when confirming a TV, choose its role:
+- **Family** (default) — the TV sees the whole archive.
+- **Guest** — the TV sees only the Guest folder (setting `GUEST_FOLDER_ID`, default `337`) and everything
+  under it: folders, Recent and the Photo frame. Every other request made with its token is refused by the
+  server (`403`; ids outside the Guest folder are `404`).
+
+The role is fixed at pairing; to change it, revoke the TV and pair it again. Phones are always Family.
+
 API (all under `/api/v1`):
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | `POST` | `/auth/pairings` | none, rate-limited per IP | TV asks for a code: `{device_name, device_kind}` → `201 {pairing_id, code, poll_secret, expires_at, poll_interval}` |
 | `POST` | `/auth/pairings/{id}/poll` | `poll_secret` in body | `202` pending · `200 {token, device_token_id}` once after confirm · `410` expired/used · `404` |
-| `POST` | `/auth/pairings/confirm` | session + CSRF, rate-limited per user | Confirm `{code}` → `{device_name, device_kind}` |
-| `GET` | `/devices` | session or Bearer | All non-revoked devices of all users |
+| `POST` | `/auth/pairings/confirm` | session + CSRF, rate-limited per user | Confirm `{code, role?}` (`family` default, or `guest`) → `{device_name, device_kind, role}` · `422` guest for a phone · `409` Guest folder missing |
+| `GET` | `/auth/me` | session or Bearer | `{id, username, role, root_folder_id}` (`root_folder_id` is `1` for family) |
+| `GET` | `/devices` | session or Bearer (family) | All non-revoked devices of all users, each with `role` |
 | `DELETE` | `/devices/{id}` | session + CSRF | Revoke any device |
 | `GET` | `/files/{id}/stream-url` | session or Bearer | 6-hour presigned S3 URL for an image/video (`415` otherwise) |
 | `GET` | `/media/recent?cursor=&limit=60` | session or Bearer | Newest images/videos across all folders, cursor-paged |

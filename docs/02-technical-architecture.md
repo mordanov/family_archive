@@ -196,14 +196,28 @@ public endpoints simply don't read the cookie. Authentication is the share token
 ```
 TV:  POST /auth/pairings {device_name, device_kind}      → 201 {pairing_id, code, poll_secret, expires_at}
 TV:  POST /auth/pairings/{id}/poll {poll_secret}  (every 3 s) → 202 while pending
-Web: POST /auth/pairings/confirm {code}  (session + CSRF)     → pairing.status = confirmed, confirmed_by = user
-TV:  POST /auth/pairings/{id}/poll                            → device token minted now, pairing = consumed,
-                                                                200 {token, device_token_id}; later polls → 410
+Web: POST /auth/pairings/confirm {code, role}  (session + CSRF) → pairing.status = confirmed, confirmed_by = user,
+                                                                role (+ root_folder_id = GUEST_FOLDER_ID for guest)
+TV:  POST /auth/pairings/{id}/poll                            → device token minted now with the pairing's role,
+                                                                pairing = consumed, 200 {token, device_token_id};
+                                                                later polls → 410
+TV:  GET /auth/me                                             → {id, username, role, root_folder_id}
 ```
 - Only `sha256(poll_secret)` and `sha256(token)` are stored. Pairings expire after 10 minutes.
 - Confirming a pairing and revoking a device (`DELETE /devices/{id}`) require a browser session
   (`SessionUser`): a Bearer device token gets 401, so a stolen token cannot pair new devices or revoke others.
 - Codes are unique among `pending` pairings (partial unique index).
+- **Roles.** A device token is `family` (whole archive) or `guest` (only the subtree under its
+  `root_folder_id`). The guest root is copied from `GUEST_FOLDER_ID` (default `337`) at confirm, so changing
+  the setting later does not move existing guest TVs; a missing/deleted Guest folder → `409`, a guest phone
+  pairing → `422`. Password-issued (phone) tokens are always family. The role is fixed; re-pair to change it.
+- **Guest enforcement** lives in one place, `_get_current_user` (deny by default). A guest token may only
+  `GET` `/auth/me`, `/folders/{folder_id}`, `/folders/{folder_id}/children`, `/files/{file_id}`,
+  `/files/{file_id}/stream-url|thumbnail|poster`, `/media/recent` and `/media/random`; anything else → `403`.
+  A `folder_id` must be the guest root or a non-deleted descendant (recursive CTE over `folders.parent_id`),
+  a `file_id`'s folder must be in that subtree, otherwise `404`. Recent/Random are filtered to the subtree
+  and folder breadcrumbs start at the guest root. Endpoints read the caller's scope via the `Scope`
+  dependency. Sessions and family tokens are unaffected.
 - The TV loads originals and videos **directly from S3**: `GET /files/{id}/stream-url` returns a 6-hour
   presigned GET URL with `response-content-type` set; the VPS serves only JSON and thumbnails.
 - `GET /media/recent` (keyset cursor on `created_at DESC, id DESC`) and `GET /media/random` (images only)
@@ -296,7 +310,11 @@ requested_at  TIMESTAMPTZ                     confirmed_by     BIGINT FK→users
 request_ip    VARCHAR(45) NULL                request_ip       VARCHAR(45) NULL
 created_at    TIMESTAMPTZ (= confirmed)       created_at       TIMESTAMPTZ
 last_used_at  TIMESTAMPTZ NULL                expires_at       TIMESTAMPTZ (created + 10 min)
-revoked_at    TIMESTAMPTZ NULL                UNIQUE(code) WHERE status = 'pending'
+revoked_at    TIMESTAMPTZ NULL                role, root_folder_id  (as on device_tokens; set at confirm)
+role          family | guest                  UNIQUE(code) WHERE status = 'pending'
+root_folder_id BIGINT FK→folders NULL
+              ON DELETE CASCADE
+CHECK (role = 'family' OR root_folder_id IS NOT NULL)   — on both tables
 
 
 audit_log
