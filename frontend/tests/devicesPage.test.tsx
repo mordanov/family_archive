@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n/config'
 import { DevicesPage } from '@/routes/DevicesPage'
@@ -18,6 +18,7 @@ const devices: Device[] = [
     request_ip: '10.0.0.5',
     confirmed_at: '2026-12-01T10:01:00Z',
     last_used_at: null,
+    role: 'guest',
   },
   {
     id: 3,
@@ -28,6 +29,7 @@ const devices: Device[] = [
     request_ip: '10.0.0.9',
     confirmed_at: '2026-11-20T09:00:00Z',
     last_used_at: '2026-11-30T18:00:00Z',
+    role: 'family',
   },
 ]
 
@@ -69,7 +71,7 @@ beforeEach(() => {
   calls = []
   toastMock.success.mockReset()
   toastMock.error.mockReset()
-  confirmResponse = jsonResponse(200, { device_name: 'Living room TV', device_kind: 'tv' })
+  confirmResponse = jsonResponse(200, { device_name: 'Living room TV', device_kind: 'tv', role: 'family' })
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -112,6 +114,17 @@ describe('DevicesPage', () => {
     expect(screen.getByText('never')).toBeInTheDocument()
   })
 
+  it('shows each device role in a Role column', async () => {
+    renderPage()
+    await screen.findByText('Living room TV')
+    const table = screen.getByRole('table')
+    expect(within(table).getByRole('columnheader', { name: 'Role' })).toBeInTheDocument()
+    const tvRow = within(table).getByText('Living room TV').closest('tr') as HTMLElement
+    const phoneRow = within(table).getByText('Pixel 8').closest('tr') as HTMLElement
+    expect(within(tvRow).getByText('Guest')).toBeInTheDocument()
+    expect(within(phoneRow).getByText('Family')).toBeInTheDocument()
+  })
+
   it('confirms a pairing code and shows the device name', async () => {
     renderPage()
     await screen.findByText('Pixel 8')
@@ -122,12 +135,54 @@ describe('DevicesPage', () => {
     expect(screen.getByLabelText('Code')).toHaveValue('123456')
     fireEvent.click(connect)
 
-    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Connected: Living room TV'))
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Connected: Living room TV (Family)'))
     const call = calls.find((c) => c.url === '/api/v1/auth/pairings/confirm')
     expect(call?.method).toBe('POST')
-    expect(call?.body).toEqual({ code: '123456' })
+    expect(call?.body).toEqual({ code: '123456', role: 'family' })
     expect(call?.headers.get('X-Requested-With')).toBe('fetch')
     expect(screen.getByLabelText('Code')).toHaveValue('')
+  })
+
+  it('defaults the role to Family and sends Guest when chosen', async () => {
+    confirmResponse = jsonResponse(200, { device_name: 'Living room TV', device_kind: 'tv', role: 'guest' })
+    renderPage()
+    await screen.findByText('Pixel 8')
+    expect(screen.getByRole('radio', { name: 'Family' })).toBeChecked()
+    expect(screen.getByText('Guest sees only the Guest folder')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Guest' }))
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Connected: Living room TV (Guest)'))
+    const call = calls.find((c) => c.url === '/api/v1/auth/pairings/confirm')
+    expect(call?.body).toEqual({ code: '123456', role: 'guest' })
+  })
+
+  it('explains that a phone cannot be paired as Guest', async () => {
+    confirmResponse = jsonResponse(422, { detail: 'Guest role is only for TVs' })
+    renderPage()
+    await screen.findByText('Pixel 8')
+    fireEvent.click(screen.getByRole('radio', { name: 'Guest' }))
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+    await waitFor(() =>
+      expect(toastMock.error).toHaveBeenCalledWith('The Guest role is only for TVs. Connect a phone as Family.'),
+    )
+  })
+
+  it('explains a missing Guest folder', async () => {
+    confirmResponse = jsonResponse(409, { detail: 'Guest folder not found' })
+    renderPage()
+    await screen.findByText('Pixel 8')
+    fireEvent.click(screen.getByRole('radio', { name: 'Guest' }))
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+    await waitFor(() =>
+      expect(toastMock.error).toHaveBeenCalledWith(
+        'The Guest folder was not found in the archive. Create it or connect the TV as Family.',
+      ),
+    )
   })
 
   it('explains an unknown or expired code', async () => {

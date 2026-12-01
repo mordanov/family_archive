@@ -9,28 +9,40 @@ import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog'
 import { mapErrorToI18n } from '@/i18n/errors'
 import { TV_APK_URL } from '@/lib/apk'
 import { formatDateTime } from '@/lib/formatters'
-import type { Device } from '@/types/api'
+import type { Device, DeviceRole } from '@/types/api'
 
 const CODE_RE = /^\d{6}$/
+const ROLES: DeviceRole[] = ['family', 'guest']
+
+function confirmErrorKey(e: unknown): string | null {
+  if (!(e instanceof HttpError)) return null
+  if (e.status === 404) return 'devices.codeNotFound'
+  if (e.status === 422) return 'devices.guestPhone'
+  if (e.status === 409) return 'devices.guestFolderMissing'
+  return null
+}
 
 export function DevicesPage() {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [code, setCode] = useState('')
+  const [role, setRole] = useState<DeviceRole>('family')
+  const roleLabel = (r: DeviceRole) => t(r === 'guest' ? 'devices.roleGuest' : 'devices.roleFamily')
   const [toRevoke, setToRevoke] = useState<Device | null>(null)
 
   // The TV's token is created when it next polls (≤3 s after confirm), so keep the list fresh.
   const devices = useQuery({ queryKey: ['devices'], queryFn: devicesApi.list, refetchInterval: 5000 })
 
   const confirm = useMutation({
-    mutationFn: (c: string) => devicesApi.confirmPairing(c),
+    mutationFn: (v: { code: string; role: DeviceRole }) => devicesApi.confirmPairing(v.code, v.role),
     onSuccess: (res) => {
-      toast.success(t('devices.connected', { name: res.device_name }))
+      toast.success(t('devices.connected', { name: res.device_name, role: roleLabel(res.role) }))
       setCode('')
       qc.invalidateQueries({ queryKey: ['devices'] })
     },
     onError: (e: unknown) => {
-      toast.error(e instanceof HttpError && e.status === 404 ? t('devices.codeNotFound') : mapErrorToI18n(t, e))
+      const key = confirmErrorKey(e)
+      toast.error(key ? t(key) : mapErrorToI18n(t, e))
     },
   })
 
@@ -59,7 +71,7 @@ export function DevicesPage() {
           className="flex flex-wrap items-end gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            if (CODE_RE.test(code)) confirm.mutate(code)
+            if (CODE_RE.test(code)) confirm.mutate({ code, role })
           }}
         >
           <label className="flex flex-col gap-1 text-sm text-ink">
@@ -74,10 +86,32 @@ export function DevicesPage() {
               className="input !w-40 font-mono text-lg tracking-widest"
             />
           </label>
+          <fieldset className="flex flex-col gap-1 text-sm text-ink">
+            <legend className="mb-1">{t('devices.roleLabel')}</legend>
+            <div className="inline-flex overflow-hidden rounded border border-surface-strong">
+              {ROLES.map((r) => (
+                <label
+                  key={r}
+                  className={`cursor-pointer px-3 py-2 ${role === r ? 'bg-accent text-white' : 'bg-surface text-ink'}`}
+                >
+                  <input
+                    type="radio"
+                    name="device-role"
+                    value={r}
+                    checked={role === r}
+                    onChange={() => setRole(r)}
+                    className="sr-only"
+                  />
+                  {roleLabel(r)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <button type="submit" className="btn-primary" disabled={!CODE_RE.test(code) || confirm.isPending}>
             {t('devices.connect')}
           </button>
         </form>
+        <p className="text-xs text-ink-muted">{t('devices.roleHint')}</p>
         <p className="text-xs text-ink-muted">
           <a href={TV_APK_URL} download className="text-accent underline">
             {t('devices.tvApk')}
@@ -103,6 +137,7 @@ export function DevicesPage() {
                 <tr>
                   <th className="px-3 py-2 font-medium">{t('devices.colKind')}</th>
                   <th className="px-3 py-2 font-medium">{t('devices.colName')}</th>
+                  <th className="px-3 py-2 font-medium">{t('devices.colRole')}</th>
                   <th className="px-3 py-2 font-medium">{t('devices.colRequested')}</th>
                   <th className="px-3 py-2 font-medium">{t('devices.colConfirmed')}</th>
                   <th className="px-3 py-2 font-medium">{t('devices.colLastUsed')}</th>
@@ -120,6 +155,15 @@ export function DevicesPage() {
                       )}
                     </td>
                     <td className="px-3 py-2 font-medium text-ink">{d.name}</td>
+                    <td className="px-3 py-2">
+                      <span
+                        className={`rounded px-2 py-0.5 text-xs font-medium ${
+                          d.role === 'guest' ? 'bg-amber-100 text-amber-800' : 'bg-surface-muted text-ink-muted'
+                        }`}
+                      >
+                        {roleLabel(d.role)}
+                      </span>
+                    </td>
                     <td className="px-3 py-2 text-xs text-ink-muted">
                       {t('devices.requestedFrom', { date: formatDateTime(d.requested_at), ip: d.request_ip ?? '—' })}
                     </td>

@@ -146,6 +146,7 @@ export interface DownloadsOverview {
 
 
 export type DeviceKind = 'phone' | 'tv'
+export type DeviceRole = 'family' | 'guest'
 
 export interface Device {
   id: number
@@ -156,9 +157,11 @@ export interface Device {
   request_ip: string | null
   confirmed_at: string
   last_used_at: string | null
+  role: DeviceRole
 }
 
 export interface PairingConfirmed {
   device_name: string
   device_kind: DeviceKind
+  role: DeviceRole
 }

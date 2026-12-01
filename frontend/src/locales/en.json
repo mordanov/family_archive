@@ -71,7 +71,7 @@
     "connect": "Connect",
     "tvApk": "Download the TV app (APK)",
     "tvApkHint": "Copy it to a USB stick and open it on the TV with a file manager to install.",
-    "connected": "Connected: {{name}}",
+    "connected": "Connected: {{name}} ({{role}})",
     "codeNotFound": "Code not found or expired. Check the TV for a new code.",
     "listTitle": "Family devices",
     "empty": "No devices are signed in yet.",
@@ -88,7 +88,14 @@
     "revokeTitle": "Revoke device?",
     "revokeMessage": "\"{{name}}\" will be signed out and has to be connected again.",
     "revokeConfirm": "Yes, revoke",
-    "revoked": "Device revoked"
+    "revoked": "Device revoked",
+    "roleLabel": "Role",
+    "roleFamily": "Family",
+    "roleGuest": "Guest",
+    "roleHint": "Guest sees only the Guest folder",
+    "guestPhone": "The Guest role is only for TVs. Connect a phone as Family.",
+    "guestFolderMissing": "The Guest folder was not found in the archive. Create it or connect the TV as Family.",
+    "colRole": "Role"
   },
   "folder": {
     "thisFolder": "This folder",
