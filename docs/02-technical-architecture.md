@@ -78,7 +78,7 @@ Repositories never import Storage. Services are the only crossroad.
 | State (server) | `hooks/` + TanStack Query | Folder/file caches keyed by folder id. `staleTime: 30s`. |
 | State (client) | `stores/` (Zustand) | `uiStore`, `selectionStore`, `uploadStore`. The upload store is the only stateful machine of any size. |
 | Persistence | `lib/idb.ts` (IndexedDB) | Persists in-flight upload metadata so a page reload preserves the queue. |
-| Routes | `routes/` | `LoginPage`, `BrowserPage`, `TrashPage`, `SharePage`, `NotFoundPage`. |
+| Routes | `routes/` | `LoginPage`, `BrowserPage`, `TrashPage`, `DownloadsPage`, `DevicesPage`, `SharePage`, `NotFoundPage`. |
 | Layout | `components/layout/` | Topbar, Sidebar (folder tree), Breadcrumbs, AppShell. |
 | Browser | `components/browser/` | FileList + FileRow with hover actions. |
 | Upload | `components/upload/` | DropZone + UploadQueue (bottom-right, persistent). |
@@ -91,9 +91,9 @@ Two small files:
   bound to the configured endpoint, region, and path-style flag.
 - `object_store.py` — `ObjectStore` class with the entire S3 surface the app uses:
   `put_object`, `get_object_stream`, `get_range_bytes`, `head_object`,
-  `delete_object`, `copy_object`, `create_multipart`, `upload_part`,
-  `list_parts`, `complete_multipart`, `abort_multipart`. **All other code uses
-  these and only these.**
+  `presign_get_url`, `delete_object`, `copy_object`, `create_multipart`,
+  `upload_part`, `list_parts`, `complete_multipart`, `abort_multipart`.
+  **All other code uses these and only these.**
 
 This is the single seam to swap to a different provider (MinIO, AWS, R2, etc.).
 
@@ -192,6 +192,21 @@ URL pointing to the same origin without sending the session cookie isn't enforce
 public endpoints simply don't read the cookie. Authentication is the share token
 (plus optional password), not the family-user session.
 
+### 3.5 Device pairing (TV sign-in) and TV media
+```
+TV:  POST /auth/pairings {device_name, device_kind}      → 201 {pairing_id, code, poll_secret, expires_at}
+TV:  POST /auth/pairings/{id}/poll {poll_secret}  (every 3 s) → 202 while pending
+Web: POST /auth/pairings/confirm {code}  (session + CSRF)     → pairing.status = confirmed, confirmed_by = user
+TV:  POST /auth/pairings/{id}/poll                            → device token minted now, pairing = consumed,
+                                                                200 {token, device_token_id}; later polls → 410
+```
+- Only `sha256(poll_secret)` and `sha256(token)` are stored. Pairings expire after 10 minutes.
+- Codes are unique among `pending` pairings (partial unique index).
+- The TV loads originals and videos **directly from S3**: `GET /files/{id}/stream-url` returns a 6-hour
+  presigned GET URL with `response-content-type` set; the VPS serves only JSON and thumbnails.
+- `GET /media/recent` (keyset cursor on `created_at DESC, id DESC`) and `GET /media/random` (images only)
+  feed the TV's Recent screen and Photo frame.
+
 ## 4. Database schema
 
 PostgreSQL 16. All tables in the `archive` database. SQLAlchemy ORM is the
@@ -267,12 +282,28 @@ UNIQUE(upload_id, part_number)            max_downloads  INT NULL
                                           CHECK (file_id IS NOT NULL XOR folder_id IS NOT NULL)
 
 
+device_tokens                                 device_pairings
+─────────────                                 ───────────────
+id            BIGSERIAL PK                    id               UUID PK
+user_id       BIGINT FK→users ON DELETE       code             VARCHAR(6)
+              CASCADE                         poll_secret_hash VARCHAR(64)  (sha256)
+name          VARCHAR(100)                    device_name      VARCHAR(100)
+token_hash    VARCHAR(64) UNIQUE (sha256)     device_kind      phone | tv
+kind          phone | tv                      status           pending | confirmed | consumed | expired
+requested_at  TIMESTAMPTZ                     confirmed_by     BIGINT FK→users NULL
+request_ip    VARCHAR(45) NULL                request_ip       VARCHAR(45) NULL
+created_at    TIMESTAMPTZ (= confirmed)       created_at       TIMESTAMPTZ
+last_used_at  TIMESTAMPTZ NULL                expires_at       TIMESTAMPTZ (created + 10 min)
+revoked_at    TIMESTAMPTZ NULL                UNIQUE(code) WHERE status = 'pending'
+
+
 audit_log
 ─────────
 id            BIGSERIAL PK
 user_id       BIGINT FK→users NULL          (NULL = public/share action)
 action        TEXT      (login, logout, mkdir, rename, move, delete, restore,
-                         upload, download, share_create, share_revoke, share_download)
+                         upload, download, share_create, share_revoke, share_download,
+                         device_token_create, device_token_revoke, device_pairing_confirm)
 entity_type   TEXT NULL (file|folder|share|user)
 entity_id     BIGINT NULL
 extra_data    JSONB NULL
@@ -295,7 +326,7 @@ Notes:
 
 | Decision | Why | Alternative considered |
 |---|---|---|
-| **All bytes through the backend** (no presigned URLs) | Single auth surface, single audit point, share links can do password / expiry / counter without trusting the storage provider. | Presigned URLs would offload bandwidth from the VPS; rejected because v1 traffic is small and code complexity drops a lot by avoiding two auth models. |
+| **All bytes through the backend** (no presigned URLs) — *except TV streaming* | Single auth surface, single audit point, share links can do password / expiry / counter without trusting the storage provider. The TV viewer is the one exception: `GET /files/{id}/stream-url` hands a signed-in device a 6-hour presigned GET URL for images/videos, so 4K video does not pass through the VPS. | Presigned URLs everywhere would offload more bandwidth; rejected for the web app because traffic is small and one auth model is simpler. |
 | **DB-backed sessions** + HttpOnly Secure cookie | Trivial revocation, server-side `last_seen_at`, sliding 30-day expiry. | JWTs would need a denylist anyway for logout/revoke; rejected as net-zero benefit for 2 users. |
 | **CSRF via `X-Requested-With: fetch`** plus `SameSite=Lax` cookie | Simple, no token endpoint, no double-submit cookie dance. Works with our SPA. | Synchronizer-token CSRF: more code, no real win for a same-origin SPA. |
 | **Argon2id (`argon2-cffi`)** | Modern KDF, side-channel resistant, simple library. | bcrypt: also fine; chose argon2id for parameter clarity. |

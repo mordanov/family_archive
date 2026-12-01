@@ -71,6 +71,30 @@ never overwrite: a different file with the same name is stored as `name (2).jpg`
 is skipped. If the folder is deleted in the archive, auto-upload pauses until another folder is chosen;
 if the device token is revoked, the app asks to sign in again.
 
+## Devices and TV pairing
+The **Devices** page (`/devices`, monitor icon in the top bar) lists every phone and TV signed in to the
+archive for **all** family members: name, type, when and from which IP it was requested, who confirmed it,
+and when it was last used. Any family member can revoke any device; it is signed out on its next request.
+
+**Connect a TV:** the TV app shows a 6-digit code. Enter it under "Connect a TV" on the Devices page.
+Codes expire after 10 minutes; the TV then shows a new one automatically.
+
+API (all under `/api/v1`):
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| `POST` | `/auth/pairings` | none, rate-limited per IP | TV asks for a code: `{device_name, device_kind}` → `201 {pairing_id, code, poll_secret, expires_at, poll_interval}` |
+| `POST` | `/auth/pairings/{id}/poll` | `poll_secret` in body | `202` pending · `200 {token, device_token_id}` once after confirm · `410` expired/used · `404` |
+| `POST` | `/auth/pairings/confirm` | session + CSRF, rate-limited per user | Confirm `{code}` → `{device_name, device_kind}` |
+| `GET` | `/devices` | session or Bearer | All non-revoked devices of all users |
+| `DELETE` | `/devices/{id}` | session + CSRF | Revoke any device |
+| `GET` | `/files/{id}/stream-url` | session or Bearer | 6-hour presigned S3 URL for an image/video (`415` otherwise) |
+| `GET` | `/media/recent?cursor=&limit=60` | session or Bearer | Newest images/videos across all folders, cursor-paged |
+| `GET` | `/media/random?count=50` | session or Bearer | Random images (TV photo frame) |
+
+The device token is created only when the TV's poll picks up a confirmed pairing, so the server never
+stores a token in plaintext. See the [TV design spec](./docs/superpowers/specs/2026-12-01-android-tv-viewer-design.md).
+
 ## Documentation 
 See [`docs/`](./docs/README.md):
 - [Business overview](./docs/01-business-overview.md) — what & why for non-engineers.
