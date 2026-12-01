@@ -1,7 +1,92 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Temporary 320×180 banner (indigo gradient + the launcher mark); Plan 3 replaces it with the final artwork. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:width="320dp" android:height="180dp" android:drawable="@drawable/ic_launcher_background" />
-    <item android:width="180dp" android:height="180dp" android:gravity="center"
-        android:drawable="@drawable/ic_launcher_foreground" />
-</layer-list>
+<!-- Leanback banner, 320×180 px at xhdpi: the launcher mark (open box, family photos, heart) + "Family Archive". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="160dp" android:height="90dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:pathData="M0,0 H320 V180 H0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="0" android:startY="0" android:endX="320" android:endY="180"
+                android:startColor="#6366F1" android:endColor="#4338CA" />
+        </aapt:attr>
+    </path>
+
+    <!-- The mark: ic_launcher_foreground scaled 2.2× and centred in the left 180 px. -->
+    <group android:scaleX="2.2" android:scaleY="2.2" android:translateX="-38.8" android:translateY="-24.4">
+        <group android:rotation="-12" android:pivotX="45" android:pivotY="41">
+            <path android:fillColor="#FFFFFF" android:pathData="M36,28 H54 A2,2 0 0 1 56,30 V51 A2,2 0 0 1 54,53 H36 A2,2 0 0 1 34,51 V30 A2,2 0 0 1 36,28 Z" />
+            <path android:fillColor="#A5B4FC" android:pathData="M36,30 H54 V45 H36 Z" />
+            <path android:fillColor="#FDE68A" android:pathData="M47.5,34 A2,2 0 1 0 51.5,34 A2,2 0 1 0 47.5,34 Z" />
+            <path android:fillColor="#4F46E5" android:pathData="M36,45 L41.5,37.5 L45,41.5 L47.5,39 L54,45 Z" />
+        </group>
+        <group android:rotation="10" android:pivotX="63" android:pivotY="41">
+            <path android:fillColor="#FFFFFF" android:pathData="M54,27 H72 A2,2 0 0 1 74,29 V50 A2,2 0 0 1 72,52 H54 A2,2 0 0 1 52,50 V29 A2,2 0 0 1 54,27 Z" />
+            <path android:fillColor="#C7D2FE" android:pathData="M54,29 H72 V44 H54 Z" />
+            <path android:fillColor="#4F46E5" android:pathData="M57.4,34.5 A2.6,2.6 0 1 0 62.6,34.5 A2.6,2.6 0 1 0 57.4,34.5 Z M64.4,35.5 A2.1,2.1 0 1 0 68.6,35.5 A2.1,2.1 0 1 0 64.4,35.5 Z M55.5,44 C55.5,39.5 64.5,39.5 64.5,44 Z M62.5,44 C62.5,40.5 70.5,40.5 70.5,44 Z" />
+        </group>
+        <path android:fillColor="#FFFFFF" android:pathData="M36,50 H72 A4,4 0 0 1 76,54 V74 A4,4 0 0 1 72,78 H36 A4,4 0 0 1 32,74 V54 A4,4 0 0 1 36,50 Z" />
+        <path android:fillColor="#E0E7FF" android:pathData="M31,46 H77 A2,2 0 0 1 79,48 V52 A2,2 0 0 1 77,54 H31 A2,2 0 0 1 29,52 V48 A2,2 0 0 1 31,46 Z" />
+        <path android:fillColor="#EF4444" android:pathData="M54,73.5 C54,73.5 46,68.6 46,63.6 C46,61.1 48,59.2 50.3,59.2 C51.9,59.2 53.3,60.1 54,61.4 C54.7,60.1 56.1,59.2 57.7,59.2 C60,59.2 62,61.1 62,63.6 C62,68.6 54,73.5 54,73.5 Z" />
+    </group>
+
+    <!-- "Family": monoline strokes; baseline y=0, x-height -26, cap height -38 (letter-local units). -->
+    <group android:translateX="152" android:translateY="82" android:scaleX="0.85" android:scaleY="0.85">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M20,-38 H0 V0 M0,-20 H16" />
+        <group android:translateX="26">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M22,-13 A11,13 0 1 1 0,-13 A11,13 0 1 1 22,-13 M22,-26 V0" />
+        </group>
+        <group android:translateX="54">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M0,0 V-26 M0,-15 A8,9 0 0 1 16,-15 V0 M16,-15 A8,9 0 0 1 32,-15 V0" />
+        </group>
+        <group android:translateX="92">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M0,0 V-26" />
+        </group>
+        <group android:translateX="100">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M0,0 V-38" />
+        </group>
+        <group android:translateX="108">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M0,-26 L11.7,0 M22,-26 L7,12" />
+        </group>
+    </group>
+
+    <!-- "Archive" -->
+    <group android:translateX="152" android:translateY="134" android:scaleX="0.85" android:scaleY="0.85">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M0,0 L15,-38 L30,0 M5.5,-14 H24.5" />
+        <group android:translateX="36">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M0,0 V-26 M0,-13 C0,-22 6,-26 14,-26" />
+        </group>
+        <group android:translateX="56">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M20.5,-22.2 A12,13 0 1 0 20.5,-3.8" />
+        </group>
+        <group android:translateX="83">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M0,-38 V0 M0,-15 A10,11 0 0 1 20,-15 V0" />
+        </group>
+        <group android:translateX="109">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M0,0 V-26" />
+        </group>
+        <group android:translateX="117">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M0,-26 L11,0 L22,-26" />
+        </group>
+        <group android:translateX="145">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M0,-13 H24 A12,13 0 1 0 20.5,-3.8" />
+        </group>
+    </group>
+
+    <!-- Dots of the two i's (absolute coordinates). -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M227,51.6 A3.2,3.2 0 1 0 233.4,51.6 A3.2,3.2 0 1 0 227,51.6 Z M241.45,104.4 A3.2,3.2 0 1 0 247.85,104.4 A3.2,3.2 0 1 0 241.45,104.4 Z" />
+</vector>
