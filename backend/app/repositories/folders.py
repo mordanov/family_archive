@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from sqlalchemy import and_, func, select, update
+from sqlalchemy import CTE, and_, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.errors import Conflict, NotFound
 from app.core.time import utcnow
@@ -15,6 +16,24 @@ async def get(db: AsyncSession, folder_id: int, include_deleted: bool = False) -
     if not f or (not include_deleted and f.deleted_at is not None):
         raise NotFound("Folder not found")
     return f
+
+
+def subtree_cte(root_id: int) -> CTE:
+    """Ids of the non-deleted folder root_id and its non-deleted descendants (a deleted folder prunes its branch)."""
+    tree = (
+        select(Folder.id)
+        .where(Folder.id == root_id, Folder.deleted_at.is_(None))
+        .cte(f"subtree_{root_id}", recursive=True)
+    )
+    child = aliased(Folder)
+    # UNION (not UNION ALL) so a corrupt parent cycle cannot loop forever.
+    return tree.union(select(child.id).join(tree, child.parent_id == tree.c.id).where(child.deleted_at.is_(None)))
+
+
+async def in_subtree(db: AsyncSession, folder_id: int, root_id: int) -> bool:
+    tree = subtree_cte(root_id)
+    res = await db.execute(select(tree.c.id).where(tree.c.id == folder_id))
+    return res.first() is not None
 
 
 async def get_root(db: AsyncSession) -> Folder:

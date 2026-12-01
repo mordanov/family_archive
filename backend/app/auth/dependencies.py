@@ -7,9 +7,11 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, HTTPException, Request, status
 
+from app.core.errors import Forbidden, NotFound
 from app.db.session import get_db
 from app.models import User
 from app.repositories import device_tokens as device_tokens_repo
+from app.repositories import files as files_repo
 from app.repositories import folders as folders_repo
 from app.repositories import sessions as sessions_repo
 from app.repositories import users as users_repo
@@ -29,6 +31,41 @@ class AccessScope:
 
 
 FAMILY_SCOPE = AccessScope("family", folders_repo.ROOT_ID)
+
+# The only routes (full mounted paths, GET only) a guest token may call. Everything else is denied.
+GUEST_ROUTES = frozenset({
+    "/api/v1/auth/me",
+    "/api/v1/folders/{folder_id}",
+    "/api/v1/folders/{folder_id}/children",
+    "/api/v1/files/{file_id}",
+    "/api/v1/files/{file_id}/stream-url",
+    "/api/v1/files/{file_id}/thumbnail",
+    "/api/v1/files/{file_id}/poster",
+    "/api/v1/media/recent",
+    "/api/v1/media/random",
+})
+
+
+def _int_param(request: Request, name: str) -> int | None:
+    try:
+        return int(request.path_params[name])
+    except (KeyError, ValueError):
+        return None
+
+
+async def _enforce_guest(request: Request, db: AsyncSession, scope: AccessScope) -> None:
+    route = request.scope.get("route")
+    if request.method != "GET" or getattr(route, "path_format", None) not in GUEST_ROUTES:
+        raise Forbidden("Guest access is limited to the Guest folder")
+    if "folder_id" in request.path_params:
+        folder_id = _int_param(request, "folder_id")
+        if folder_id is None or not await folders_repo.in_subtree(db, folder_id, scope.root_folder_id):
+            raise NotFound("Folder not found")
+    if "file_id" in request.path_params:
+        file_id = _int_param(request, "file_id")
+        folder_id = await files_repo.folder_id_of(db, file_id) if file_id is not None else None
+        if folder_id is None or not await folders_repo.in_subtree(db, folder_id, scope.root_folder_id):
+            raise NotFound("File not found")
 
 
 def _bearer_token(request: Request) -> str | None:
@@ -54,8 +91,10 @@ async def _user_from_bearer(request: Request, db: AsyncSession, raw: str) -> Use
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
     if token.role == "family":
         request.state.access_scope = FAMILY_SCOPE
-    else:
-        request.state.access_scope = AccessScope("guest", token.root_folder_id)
+        return user
+    scope = AccessScope("guest", token.root_folder_id)
+    await _enforce_guest(request, db, scope)
+    request.state.access_scope = scope
     return user
 
 

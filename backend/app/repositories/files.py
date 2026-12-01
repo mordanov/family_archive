@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.core.errors import Conflict, NotFound
 from app.core.time import utcnow
 from app.models import File
+from app.repositories import folders as folders_repo
 
 
 async def get(db: AsyncSession, file_id: int, include_deleted: bool = False) -> File:
@@ -138,15 +139,36 @@ def _is_media():
     return or_(ct.like("image/%"), ct.like("video/%"))
 
 
+def _within(q, root_folder_id: int | None):
+    if root_folder_id is None:
+        return q
+    tree = folders_repo.subtree_cte(root_folder_id)
+    return q.where(File.folder_id.in_(select(tree.c.id)))
+
+
+async def folder_id_of(db: AsyncSession, file_id: int) -> int | None:
+    """Folder of a non-deleted file, or None."""
+    res = await db.execute(select(File.folder_id).where(File.id == file_id, File.deleted_at.is_(None)))
+    return res.scalar_one_or_none()
+
+
 async def list_recent_media(
-    db: AsyncSession, *, limit: int, before: tuple[datetime, int] | None = None
+    db: AsyncSession,
+    *,
+    limit: int,
+    before: tuple[datetime, int] | None = None,
+    root_folder_id: int | None = None,
 ) -> list[File]:
-    """Non-deleted images and videos, newest created_at first (ties: higher id first), strictly after `before`."""
+    """Non-deleted images and videos, newest created_at first (ties: higher id first), strictly after `before`.
+
+    With root_folder_id, only files in non-deleted folders of that subtree.
+    """
     q = (
         select(File)
         .options(selectinload(File.tags))
         .where(File.deleted_at.is_(None), _is_media())
     )
+    q = _within(q, root_folder_id)
     if before is not None:
         ts, row_id = before
         q = q.where(or_(File.created_at < ts, and_(File.created_at == ts, File.id < row_id)))
@@ -155,12 +177,11 @@ async def list_recent_media(
     return list(res.scalars())
 
 
-async def random_images(db: AsyncSession, *, count: int) -> list[File]:
-    res = await db.execute(
+async def random_images(db: AsyncSession, *, count: int, root_folder_id: int | None = None) -> list[File]:
+    q = (
         select(File)
         .options(selectinload(File.tags))
         .where(File.deleted_at.is_(None), func.lower(File.content_type).like("image/%"))
-        .order_by(func.random())
-        .limit(count)
     )
+    res = await db.execute(_within(q, root_folder_id).order_by(func.random()).limit(count))
     return list(res.scalars())

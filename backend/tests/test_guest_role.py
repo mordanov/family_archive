@@ -192,3 +192,121 @@ async def test_devices_list_shows_role(auth_client, guest_root):
     roles = {d["id"]: d["role"] for d in r.json()}
     assert roles[family_id] == "family"
     assert roles[guest_id] == "guest"
+
+
+# ---------- guest enforcement ----------
+@pytest.fixture
+async def tree(client):
+    """1 -> parent -> guest root -> child -> grandchild; 1 -> parent -> sibling; guest root -> deleted subfolder."""
+    parent = await _folder(1, "Parent")
+    root = await _folder(parent, "Guest")
+    child = await _folder(root, "Child")
+    grandchild = await _folder(child, "Grandchild")
+    sibling = await _folder(parent, "Sibling")
+    trashed = await _folder(root, "Trashed", deleted=True)
+    t = {
+        "parent": parent, "root": root, "child": child, "grandchild": grandchild,
+        "sibling": sibling, "trashed": trashed,
+        "root_file": await _file(root),
+        "child_video": await _file(child, "clip.mp4", "video/mp4"),
+        "grandchild_file": await _file(grandchild),
+        "sibling_file": await _file(sibling),
+        "trashed_file": await _file(trashed),
+        "outside_file": await _file(1),
+    }
+    t["guest"] = _bearer(await _token(role="guest", root_folder_id=root))
+    t["family"] = _bearer(await _token())
+    return t
+
+
+async def test_guest_sees_folders_inside_subtree_only(client, tree):
+    g = tree["guest"]
+    for fid in ("root", "child", "grandchild"):
+        assert (await client.get(f"/api/v1/folders/{tree[fid]}", headers=g)).status_code == 200, fid
+        assert (await client.get(f"/api/v1/folders/{tree[fid]}/children", headers=g)).status_code == 200, fid
+    for fid in ("parent", "sibling", "trashed"):
+        assert (await client.get(f"/api/v1/folders/{tree[fid]}", headers=g)).status_code == 404, fid
+        assert (await client.get(f"/api/v1/folders/{tree[fid]}/children", headers=g)).status_code == 404, fid
+    assert (await client.get("/api/v1/folders/1", headers=g)).status_code == 404
+    assert (await client.get("/api/v1/folders/1/children", headers=g)).status_code == 404
+    assert (await client.get("/api/v1/folders/999999999", headers=g)).status_code == 404
+
+
+async def test_guest_listing_and_trimmed_breadcrumb(client, tree):
+    g = tree["guest"]
+    r = await client.get(f"/api/v1/folders/{tree['root']}/children", headers=g)
+    body = r.json()
+    assert [f["id"] for f in body["folders"]] == [tree["child"]]
+    assert [f["id"] for f in body["files"]] == [tree["root_file"]]
+
+    r = await client.get(f"/api/v1/folders/{tree['grandchild']}", headers=g)
+    assert [c["id"] for c in r.json()["breadcrumb"]] == [tree["root"], tree["child"], tree["grandchild"]]
+    assert r.json()["breadcrumb"][0]["name"].startswith("Guest-")
+    r = await client.get(f"/api/v1/folders/{tree['root']}", headers=g)
+    assert [c["id"] for c in r.json()["breadcrumb"]] == [tree["root"]]
+
+
+async def test_guest_file_access_follows_folder(client, tree):
+    g = tree["guest"]
+    for key in ("root_file", "child_video", "grandchild_file"):
+        assert (await client.get(f"/api/v1/files/{tree[key]}", headers=g)).status_code == 200, key
+    assert (await client.get(f"/api/v1/files/{tree['child_video']}/stream-url", headers=g)).status_code == 200
+    # A file in a sibling/ancestor/trashed folder must not open a door to that folder.
+    for key in ("sibling_file", "outside_file", "trashed_file"):
+        fid = tree[key]
+        for suffix in ("", "/stream-url", "/thumbnail", "/poster"):
+            r = await client.get(f"/api/v1/files/{fid}{suffix}", headers=g)
+            assert r.status_code == 404, (key, suffix, r.status_code)
+    assert (await client.get(f"/api/v1/folders/{tree['sibling']}/children", headers=g)).status_code == 404
+    assert (await client.get("/api/v1/files/999999999", headers=g)).status_code == 404
+
+
+@pytest.mark.parametrize("method,path", [
+    ("DELETE", "/api/v1/files/{root_file}"),
+    ("PATCH", "/api/v1/files/{root_file}"),
+    ("POST", "/api/v1/folders"),
+    ("DELETE", "/api/v1/folders/{child}"),
+    ("GET", "/api/v1/devices"),
+    ("GET", "/api/v1/files/{root_file}/download"),
+    ("GET", "/api/v1/files/{root_file}/raw"),
+    ("GET", "/api/v1/files/{root_file}/meta"),
+    ("GET", "/api/v1/auth/device-tokens"),
+    ("GET", "/api/v1/trash"),
+    ("GET", "/api/v1/tags"),
+])
+async def test_guest_forbidden_routes(client, tree, method, path):
+    r = await client.request(method, path.format(**tree), headers=tree["guest"], json={})
+    assert r.status_code == 403, r.text
+    assert "Guest" in r.text
+    assert (await client.get(f"/api/v1/files/{tree['root_file']}", headers=tree["family"])).status_code == 200
+
+
+async def test_guest_feeds_contain_only_subtree_files(client, tree):
+    g = tree["guest"]
+    inside = {tree["root_file"], tree["child_video"], tree["grandchild_file"]}
+    r = await client.get("/api/v1/media/recent", params={"limit": 200}, headers=g)
+    assert r.status_code == 200
+    assert {f["id"] for f in r.json()["files"]} == inside
+    r = await client.get("/api/v1/media/random", params={"count": 200}, headers=g)
+    assert r.status_code == 200
+    assert {f["id"] for f in r.json()["files"]} == inside - {tree["child_video"]}
+
+
+async def test_family_token_and_session_unrestricted(auth_client, tree):
+    f = tree["family"]
+    assert (await auth_client.get("/api/v1/folders/1", headers=f)).status_code == 200
+    r = await auth_client.get(f"/api/v1/folders/{tree['grandchild']}", headers=f)
+    assert r.json()["breadcrumb"][0]["id"] == 1
+    assert (await auth_client.get(f"/api/v1/files/{tree['sibling_file']}", headers=f)).status_code == 200
+    assert (await auth_client.get("/api/v1/devices", headers=f)).status_code == 200
+    assert (await auth_client.get("/api/v1/folders/1")).status_code == 200
+    recent = await auth_client.get("/api/v1/media/recent", params={"limit": 200}, headers=f)
+    assert tree["outside_file"] in {x["id"] for x in recent.json()["files"]}
+
+
+def test_guest_allowlist_matches_mounted_get_routes():
+    from fastapi.routing import APIRoute
+    from app.auth.dependencies import GUEST_ROUTES
+    from app.main import app
+    mounted = {r.path_format for r in app.routes if isinstance(r, APIRoute) and "GET" in r.methods}
+    assert GUEST_ROUTES <= mounted

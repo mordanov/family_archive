@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import CurrentUser, require_csrf
+from app.auth.dependencies import CurrentUser, Scope, require_csrf
 from app.db.session import get_db
 from app.repositories import audit as audit_repo
 from app.repositories import files as files_repo
@@ -27,9 +27,11 @@ def _ip(request: Request) -> str | None:
 
 
 @router.get("/{folder_id}", response_model=FolderDetail)
-async def get_folder(folder_id: int, user: CurrentUser, db: AsyncSession = Depends(get_db)):
+async def get_folder(folder_id: int, scope: Scope, db: AsyncSession = Depends(get_db)):
     f = await folders_repo.get(db, folder_id)
     crumbs = await folders_repo.breadcrumb(db, folder_id)
+    if scope.is_guest:
+        crumbs = crumbs[[c.id for c in crumbs].index(scope.root_folder_id):]
     return FolderDetail(
         folder=FolderOut.model_validate(f),
         breadcrumb=[Breadcrumb(id=c.id, name=c.name or "Home") for c in crumbs],
