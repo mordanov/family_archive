@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,31 +28,32 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import coil.size.Precision
-import com.familyarchive.core.api.ArchiveApi
 import com.familyarchive.core.api.FileDto
 import com.familyarchive.tv.browse.isImage
 import com.familyarchive.tv.browse.posterUrl
-import kotlinx.coroutines.CancellationException
 
-/** Full-screen photo; ◀ ▶ move within [items], OK toggles the info bar, Back calls [onClose] with the shown file. */
+/**
+ * Full-screen photos and video posters of [items]. ◀ ▶ move, OK plays a video ([onPlay]) or toggles the info bar,
+ * ▼ / ⏯ start the slideshow ([onSlideshow]) when there are photos. Indexes are into [items].
+ * Back calls [onClose] with the shown file.
+ */
 @Composable
 fun PhotoViewerScreen(
-    api: ArchiveApi,
+    streamUrls: StreamUrls,
     baseUrl: String,
     items: List<FileDto>,
     startIndex: Int,
+    onPlay: (Int) -> Unit,
+    onSlideshow: (Int) -> Unit,
     onClose: (FileDto) -> Unit,
 ) {
-    var state by remember(items) { mutableStateOf(ViewerState(items, startIndex)) }
-    val streamUrls = remember(api) { StreamUrls(api) }
+    var state by remember(items, startIndex) { mutableStateOf(ViewerState(items, startIndex)) }
+    val hasImages = remember(items) { items.any { it.isImage() } }
     val focus = remember { FocusRequester() }
     BackHandler { onClose(state.current) }
 
@@ -65,47 +65,31 @@ fun PhotoViewerScreen(
             .focusable()
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                val isImage = state.current.isImage()
                 when (event.key) {
                     Key.DirectionRight -> { state = state.next(); true }
                     Key.DirectionLeft -> { state = state.previous(); true }
-                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { state = state.toggleInfo(); true }
+                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                        if (isImage) state = state.toggleInfo() else onPlay(state.index)
+                        true
+                    }
+                    Key.MediaPlay, Key.MediaPlayPause -> {
+                        if (!isImage) onPlay(state.index) else if (hasImages) onSlideshow(state.index)
+                        true
+                    }
+                    Key.DirectionDown -> {
+                        if (hasImages) onSlideshow(state.index)
+                        true
+                    }
                     else -> false
                 }
             },
     ) {
         val file = state.current
-        if (file.isImage()) FullImage(file, streamUrls) else VideoPoster(file, baseUrl)
+        if (file.isImage()) FullHdImage(file, streamUrls) else VideoPoster(file, baseUrl)
         if (state.showInfo) InfoBar(state, Modifier.align(Alignment.BottomStart))
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
-}
-
-@Composable
-private fun FullImage(file: FileDto, streamUrls: StreamUrls) {
-    // null = loading; "" = the URL could not be fetched.
-    val url by produceState<String?>(null, file.id) {
-        value = try {
-            streamUrls.forFile(file.id)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            ""
-        }
-    }
-    var failed by remember(file.id) { mutableStateOf(false) }
-    val context = LocalContext.current
-    when {
-        failed || url == "" -> Message("Cannot show this file")
-        url == null -> Message("Loading…")
-        else -> AsyncImage(
-            // Decode at most 1920×1080: a 4000 px photo would not fit in the TV's memory budget.
-            model = ImageRequest.Builder(context).data(url).size(1920, 1080).precision(Precision.INEXACT).build(),
-            contentDescription = file.name,
-            contentScale = ContentScale.Fit,
-            onError = { failed = true },
-            modifier = Modifier.fillMaxSize(),
-        )
-    }
 }
 
 @Composable
@@ -118,7 +102,7 @@ private fun VideoPoster(file: FileDto, baseUrl: String) {
             modifier = Modifier.fillMaxSize(),
         )
         Text(
-            "Video playback comes in the next update",
+            "▶  OK to play",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier
                 .align(Alignment.Center)
@@ -145,12 +129,6 @@ private fun InfoBar(state: ViewerState, modifier: Modifier) {
                 .joinToString("  ·  "),
             style = MaterialTheme.typography.bodyLarge,
         )
-    }
-}
-
-@Composable
-private fun Message(text: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(text, style = MaterialTheme.typography.titleLarge)
+        Text("◀ ▶ browse  ·  OK info  ·  ▼ slideshow", style = MaterialTheme.typography.bodyMedium)
     }
 }
