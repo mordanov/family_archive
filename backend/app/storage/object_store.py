@@ -104,14 +104,15 @@ class ObjectStore:
             finally:
                 r["Body"].close()
 
-    async def presign_get_url(self, key: str, expires_in: int = 300) -> str:
+    async def presign_get_url(
+        self, key: str, expires_in: int = 300, response_content_type: str | None = None
+    ) -> str:
         """Return a presigned GET URL for the object (client-side computation, no network call)."""
+        params = {"Bucket": self.bucket, "Key": key}
+        if response_content_type:
+            params["ResponseContentType"] = response_content_type
         async with s3_client() as c:
-            return await c.generate_presigned_url(
-                "get_object",
-                Params={"Bucket": self.bucket, "Key": key},
-                ExpiresIn=expires_in,
-            )
+            return await c.generate_presigned_url("get_object", Params=params, ExpiresIn=expires_in)
 
     async def delete_object(self, key: str) -> None:
         async with s3_client() as c:

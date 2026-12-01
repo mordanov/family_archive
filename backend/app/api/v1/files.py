@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import timedelta
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
@@ -7,13 +8,14 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import CurrentUser, require_csrf
+from app.core.time import utcnow
 from app.db.session import get_db
 from app.media.image_rotate import rotate_image_90cw
 from app.repositories import audit as audit_repo
 from app.repositories import files as files_repo
 from app.repositories import folders as folders_repo
 from app.repositories import tags as tags_repo
-from app.schemas import FileOut, FilePatch
+from app.schemas import FileOut, FilePatch, StreamUrlOut
 from app.services import download_service, preview_service
 from app.storage.object_store import object_store
 from app.storage.thumbnail_store import thumbnail_store
@@ -21,6 +23,8 @@ from app.utils.filenames import sanitize_name
 from app.utils.range_header import parse_range
 
 router = APIRouter()
+
+STREAM_URL_TTL = timedelta(hours=6)
 
 
 def _ip(r: Request) -> str | None:
@@ -30,6 +34,19 @@ def _ip(r: Request) -> str | None:
 @router.get("/{file_id}", response_model=FileOut)
 async def get_file(file_id: int, user: CurrentUser, db: AsyncSession = Depends(get_db)):
     return await files_repo.get(db, file_id)
+
+
+@router.get("/{file_id}/stream-url", response_model=StreamUrlOut)
+async def stream_url(file_id: int, user: CurrentUser, db: AsyncSession = Depends(get_db)):
+    f = await files_repo.get(db, file_id)
+    ct = (f.content_type or "").lower()
+    if not (ct.startswith("image/") or ct.startswith("video/")):
+        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Only images and videos can be streamed")
+    expires_at = utcnow() + STREAM_URL_TTL
+    url = await object_store.presign_get_url(
+        f.s3_key, expires_in=int(STREAM_URL_TTL.total_seconds()), response_content_type=f.content_type
+    )
+    return StreamUrlOut(url=url, expires_at=expires_at)
 
 
 @router.patch("/{file_id}", response_model=FileOut, dependencies=[Depends(require_csrf)])
