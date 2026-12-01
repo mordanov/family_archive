@@ -13,12 +13,16 @@ data class DeviceTokenCreateDto(
 @Serializable
 data class DeviceTokenCreatedDto(val id: Long, val name: String, val token: String)
 
+const val ON_CONFLICT_RENAME = "rename"
+
 @Serializable
 data class UploadCreateDto(
     @SerialName("folder_id") val folderId: Long,
     val filename: String,
     @SerialName("size_bytes") val sizeBytes: Long,
     @SerialName("content_type") val contentType: String,
+    // No default value on purpose: kotlinx.serialization does not encode defaults.
+    @SerialName("on_conflict") val onConflict: String,
 )
 
 @Serializable

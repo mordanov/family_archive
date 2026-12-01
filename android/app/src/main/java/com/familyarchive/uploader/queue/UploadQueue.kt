@@ -15,6 +15,19 @@ interface UploadQueue {
     @Query("SELECT * FROM upload_items WHERE status IN ('PENDING','UPLOADING') ORDER BY id LIMIT 1")
     suspend fun next(): UploadItem?
 
+    @Query("SELECT * FROM upload_items WHERE status IN ('PENDING','UPLOADING') AND source = :source ORDER BY id LIMIT 1")
+    suspend fun next(source: String): UploadItem?
+
+    @Query("SELECT COUNT(*) FROM upload_items WHERE status IN ('PENDING','UPLOADING') AND source = :source")
+    suspend fun countRemaining(source: String): Int
+
+    /** A transient failure: keep the item pending, remember the error. */
+    @Query("UPDATE upload_items SET attempts = attempts + 1, error = :error WHERE id = :id")
+    suspend fun recordAttempt(id: Long, error: String)
+
+    @Query("UPDATE upload_items SET status = 'PENDING', attempts = 0, error = NULL WHERE id = :id AND status = 'FAILED'")
+    suspend fun retry(id: Long)
+
     @Query("SELECT * FROM upload_items WHERE id = :id")
     suspend fun get(id: Long): UploadItem?
 

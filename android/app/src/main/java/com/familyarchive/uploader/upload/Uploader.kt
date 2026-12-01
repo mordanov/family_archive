@@ -1,6 +1,7 @@
 package com.familyarchive.uploader.upload
 
 import com.familyarchive.uploader.api.ArchiveApi
+import com.familyarchive.uploader.api.ON_CONFLICT_RENAME
 import com.familyarchive.uploader.api.UploadCreateDto
 import com.familyarchive.uploader.queue.UploadItem
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +24,7 @@ private val OCTET = "application/octet-stream".toMediaType()
 class Uploader(private val api: ArchiveApi, private val streams: StreamOpener) {
 
     suspend fun upload(item: UploadItem, onStarted: suspend (uploadId: String) -> Unit = {}): UploadOutcome {
-        val init = api.initUpload(UploadCreateDto(item.folderId, item.name, item.size, item.mime))
+        val init = api.initUpload(UploadCreateDto(item.folderId, item.name, item.size, item.mime, ON_CONFLICT_RENAME))
         if (init.action == "skipped") return UploadOutcome.Skipped(requireNotNull(init.file).id)
         val up = requireNotNull(init.upload) { "init returned no upload" }
         onStarted(up.id)
