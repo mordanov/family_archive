@@ -29,7 +29,14 @@ class Uploader(private val api: ArchiveApi, private val streams: StreamOpener) {
      * Uploads [item]; resumes `item.uploadId` when the server still has it. [onStarted] is called with the id
      * of a newly created upload (not on resume) so the caller can persist it before any bytes are sent.
      */
-    suspend fun upload(item: UploadItem, onStarted: suspend (uploadId: String) -> Unit = {}): UploadOutcome {
+    suspend fun upload(item: UploadItem, onStarted: suspend (uploadId: String) -> Unit = {}): UploadOutcome =
+        upload(item, onStarted, restartOnFinished = true)
+
+    private suspend fun upload(
+        item: UploadItem,
+        onStarted: suspend (uploadId: String) -> Unit,
+        restartOnFinished: Boolean,
+    ): UploadOutcome {
         val up = item.uploadId?.let { resumable(it) } ?: run {
             val init = try {
                 api.initUpload(UploadCreateDto(item.folderId, item.name, item.size, item.mime, ON_CONFLICT_RENAME))
@@ -57,7 +64,23 @@ class Uploader(private val api: ArchiveApi, private val streams: StreamOpener) {
                 if (input.read() != -1) throw SourceChangedException()
             }
         }
-        return UploadOutcome.Done(api.completeUpload(up.id).file.id)
+        val completed = try {
+            api.completeUpload(up.id)
+        } catch (e: HttpException) {
+            // A retried complete whose first attempt already went through (or was aborted): start over;
+            // the server then reports the file as already uploaded (skipped) or accepts a fresh upload.
+            if (e.code() == 409 && restartOnFinished && finished(up.id)) {
+                return upload(item.copy(uploadId = null), onStarted, restartOnFinished = false)
+            }
+            throw e
+        }
+        return UploadOutcome.Done(completed.file.id)
+    }
+
+    private suspend fun finished(uploadId: String): Boolean = try {
+        api.getUpload(uploadId).status in setOf("completed", "aborted")
+    } catch (e: HttpException) {
+        if (e.code() == 404) true else throw e
     }
 
     /** The server-side upload if it can still be continued, else null (start over). */

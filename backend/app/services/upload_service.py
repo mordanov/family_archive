@@ -135,6 +135,10 @@ async def complete_upload(db: AsyncSession, *, upload_id: uuid_lib.UUID, user_id
         # Another upload may have taken the name since init (two phones, or the same file queued twice).
         # Lock before touching S3 so concurrent completes can't pick the same name.
         await _lock_folder_names(db, up.folder_id)
+        # A concurrent complete of this same upload (client retry) may have won the lock and committed.
+        await db.refresh(up, attribute_names=["status"])
+        if up.status in ("completed", "aborted"):
+            raise Conflict(f"Upload already {up.status}")
         name, duplicate = await _rename_target(db, up.folder_id, up.filename, up.size_bytes)
         if duplicate is not None:
             await object_store.abort_multipart(up.s3_key, up.s3_upload_id)

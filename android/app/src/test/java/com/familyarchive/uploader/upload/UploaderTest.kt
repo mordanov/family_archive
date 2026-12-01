@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import retrofit2.HttpException
 import java.io.File
 import java.net.URI
 
@@ -94,6 +95,35 @@ class UploaderTest {
 
         assertEquals(UploadOutcome.Skipped(7), uploader.upload(item(uploadId = UID)))
         assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun completeConflictOnFinishedUploadReInitsAndIsSkipped() = runTest {
+        server.enqueue(json(uploadJson("uploading", listOf(1, 2, 3))))
+        server.enqueue(MockResponse().setResponseCode(409).setBody("{\"detail\":\"Upload is completed\"}"))
+        server.enqueue(json(uploadJson("completed", listOf(1, 2, 3))))
+        server.enqueue(json(INIT_SKIPPED))
+
+        assertEquals(UploadOutcome.Skipped(7), uploader.upload(item(uploadId = UID)))
+        assertEquals(
+            listOf("GET /api/v1/uploads/$UID", "POST /api/v1/uploads/$UID/complete", "GET /api/v1/uploads/$UID",
+                "POST /api/v1/uploads"),
+            List(4) { server.takeRequest().let { "${it.method} ${it.path}" } },
+        )
+    }
+
+    @Test
+    fun completeConflictOnUnfinishedUploadIsRethrown() = runTest {
+        server.enqueue(json(uploadJson("uploading", listOf(1, 2, 3))))
+        server.enqueue(MockResponse().setResponseCode(409))
+        server.enqueue(json(uploadJson("uploading", listOf(1, 2, 3))))
+        try {
+            uploader.upload(item(uploadId = UID))
+            fail("expected HttpException")
+        } catch (e: HttpException) {
+            assertEquals(409, e.code())
+        }
+        assertEquals(3, server.requestCount)
     }
 
     @Test

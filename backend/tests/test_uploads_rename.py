@@ -95,3 +95,31 @@ async def test_rename_skips_identical_duplicate_at_complete(auth_client):
     assert (await _finish(auth_client, a["upload"], b"same"))["name"] == "IMG.jpg"
     assert (await _finish(auth_client, b["upload"], b"same"))["name"] == "IMG.jpg"
     assert await _names(auth_client, folder) == [("IMG.jpg", 4)]
+
+
+async def test_rename_complete_rechecks_status_after_lock(auth_client, monkeypatch):
+    """A retried complete waits on the folder lock while the first attempt commits: it must not complete again."""
+    from sqlalchemy import update
+
+    from app.db import session as ses
+    from app.models import Upload
+    from app.services import upload_service
+
+    folder = await _folder(auth_client)
+    up = (await _init(auth_client, folder, "IMG.jpg", b"abc", "rename"))["upload"]
+    r = await auth_client.put(f"/api/v1/uploads/{up['id']}/parts/1", content=b"abc",
+                              headers={**HDR, "Content-Type": "application/octet-stream"})
+    assert r.status_code == 200, r.text
+
+    real_lock = upload_service._lock_folder_names
+
+    async def lock_after_other_complete(db, folder_id):
+        async with ses.AsyncSessionLocal() as other:
+            await other.execute(update(Upload).where(Upload.id == uuid.UUID(up["id"])).values(status="completed"))
+            await other.commit()
+        await real_lock(db, folder_id)
+
+    monkeypatch.setattr(upload_service, "_lock_folder_names", lock_after_other_complete)
+    r = await auth_client.post(f"/api/v1/uploads/{up['id']}/complete", headers=HDR)
+    assert r.status_code == 409, r.text
+    assert await _names(auth_client, folder) == []
