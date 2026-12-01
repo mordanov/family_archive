@@ -50,8 +50,10 @@ class UploadWorker(
                     else -> queue.markFailed(item.id, "HTTP ${e.code()}")
                 }
             } catch (e: FolderMissingException) {
-                queue.markFailed(item.id, "folder not found")
+                // Every queued item targets the same folder: keep them all waiting for a new destination.
+                queue.markPending(item.id)
                 deps.events.onFolderMissing(source)
+                return Result.success()
             } catch (e: SourceChangedException) {
                 queue.markFailed(item.id, "source changed")
             } catch (e: FileNotFoundException) {

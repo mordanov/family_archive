@@ -21,6 +21,7 @@ import com.familyarchive.uploader.queue.AppDatabase
 import com.familyarchive.uploader.queue.UploadItem
 import com.familyarchive.uploader.queue.UploadQueue
 import com.familyarchive.uploader.queue.UploadSource
+import com.familyarchive.uploader.settings.FolderRef
 import com.familyarchive.uploader.settings.PrefsSettingsStore
 import com.familyarchive.uploader.settings.SettingsStore
 import com.familyarchive.uploader.ui.Notifications
@@ -93,6 +94,13 @@ class AppGraph(private val context: Context) {
             AutoUploadScheduler.stop(context)
             UploadScheduler.cancel(context, UploadSource.AUTO)
         }
+    }
+
+    /** New auto-upload destination: items still waiting (or failed, e.g. on a deleted folder) go there instead. */
+    suspend fun chooseAutoFolder(folder: FolderRef) {
+        settings.destinationFolder = folder
+        queue.retargetAuto(folder.id)
+        applySettings()
     }
 
     suspend fun retry(item: UploadItem) {

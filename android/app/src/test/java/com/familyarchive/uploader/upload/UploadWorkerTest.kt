@@ -207,15 +207,46 @@ class UploadWorkerTest {
     }
 
     @Test
-    fun missingFolderFailsItemAndNotifies() = runTest {
+    fun missingFolderKeepsItemPendingStopsRunAndNotifies() = runTest {
         val id = enqueueFile("hello", source = UploadSource.AUTO)
+        val second = enqueueFile("world", source = UploadSource.AUTO)
+        db.uploadQueue().markUploading(id, "stale-upload")
+        server.enqueue(MockResponse().setResponseCode(404)) // GET stale upload: gone
         server.enqueue(MockResponse().setResponseCode(404).setBody("""{"detail":"Folder not found"}"""))
         val events = RecordingEvents()
 
         assertEquals(ListenableWorker.Result.success(), worker(UploadSource.AUTO, events).doWork())
-        assertEquals("folder not found", db.uploadQueue().get(id)!!.error)
-        assertEquals(UploadStatus.FAILED, db.uploadQueue().get(id)!!.status)
+        assertEquals(2, server.requestCount)
+        val item = db.uploadQueue().get(id)!!
+        assertEquals(UploadStatus.PENDING, item.status)
+        assertEquals(0, item.attempts)
+        assertEquals(null, item.uploadId)
+        assertEquals(UploadStatus.PENDING, db.uploadQueue().get(second)!!.status)
         assertEquals(listOf(UploadSource.AUTO), events.folderMissing)
+    }
+
+    @Test
+    fun retargetAutoMovesPendingAndFailedAutoItemsToNewFolder() = runTest {
+        val queue = db.uploadQueue()
+        val pending = enqueueFile("a", source = UploadSource.AUTO)
+        val failed = enqueueFile("b", source = UploadSource.AUTO)
+        queue.markFailed(failed, "folder not found")
+        val done = enqueueFile("c", source = UploadSource.AUTO)
+        queue.markFinished(done, UploadStatus.DONE)
+        val shared = enqueueFile("d", source = UploadSource.SHARE)
+
+        queue.retargetAuto(9)
+
+        with(queue.get(pending)!!) {
+            assertEquals(9L, folderId); assertEquals(null, uploadId); assertEquals(UploadStatus.PENDING, status)
+        }
+        with(queue.get(failed)!!) {
+            assertEquals(9L, folderId); assertEquals(UploadStatus.PENDING, status)
+            assertEquals(0, attempts); assertEquals(null, error)
+        }
+        assertEquals(1L, queue.get(done)!!.folderId)
+        assertEquals(UploadStatus.DONE, queue.get(done)!!.status)
+        assertEquals(1L, queue.get(shared)!!.folderId)
     }
 
     @Test

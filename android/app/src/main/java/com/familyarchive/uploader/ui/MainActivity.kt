@@ -71,13 +71,15 @@ private fun AppScreens(graph: AppGraph) {
         Screen.HOME -> HomeScreen(graph, onPickFolder = { screen = Screen.FOLDER }, onPickAlbums = { screen = Screen.ALBUMS })
         Screen.FOLDER -> {
             val api = remember { graph.api() }
+            val scope = rememberCoroutineScope()
             if (api == null) {
                 LaunchedEffect(Unit) { screen = Screen.HOME } // signed out meanwhile
             } else {
                 FolderPicker(api, onCancel = { screen = Screen.HOME }) { picked ->
-                    graph.settings.destinationFolder = picked
-                    graph.applySettings()
-                    screen = Screen.HOME
+                    scope.launch {
+                        graph.chooseAutoFolder(picked)
+                        screen = Screen.HOME
+                    }
                 }
             }
         }
