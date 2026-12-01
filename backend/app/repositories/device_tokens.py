@@ -23,6 +23,8 @@ async def create(
     kind: str = "phone",
     requested_at: datetime | None = None,
     request_ip: str | None = None,
+    role: str = "family",
+    root_folder_id: int | None = None,
 ) -> tuple[DeviceToken, str]:
     raw = secrets.token_urlsafe(32)
     row = DeviceToken(
@@ -32,6 +34,8 @@ async def create(
         kind=kind,
         requested_at=requested_at or utcnow(),
         request_ip=request_ip,
+        role=role,
+        root_folder_id=root_folder_id,
     )
     db.add(row)
     await db.flush()

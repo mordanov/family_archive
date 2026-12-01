@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     MAX_LOGIN_ATTEMPTS_PER_15MIN: int = 5
     PAIRING_CREATE_PER_10MIN: int = 10
     PAIRING_CONFIRM_PER_10MIN: int = 10
+    # Folder a Guest TV is limited to (copied onto the token at pairing confirm).
+    GUEST_FOLDER_ID: int = 337
 
     # ZIP browsing
     ZIP_PREVIEW_MAX_BYTES: int = 100 * 1024 * 1024

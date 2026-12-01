@@ -59,8 +59,16 @@ class DeviceToken(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    role: Mapped[str] = mapped_column(String(8), nullable=False, server_default=text("'family'"))
+    root_folder_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("folders.id", ondelete="CASCADE"), nullable=True
+    )
 
-    __table_args__ = (CheckConstraint("kind IN ('phone', 'tv')", name="ck_device_tokens_kind"),)
+    __table_args__ = (
+        CheckConstraint("kind IN ('phone', 'tv')", name="ck_device_tokens_kind"),
+        CheckConstraint("role IN ('family', 'guest')", name="ck_device_tokens_role"),
+        CheckConstraint("role = 'family' OR root_folder_id IS NOT NULL", name="ck_device_tokens_guest_root"),
+    )
 
 
 class DevicePairing(Base):
@@ -78,9 +86,15 @@ class DevicePairing(Base):
     request_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    role: Mapped[str] = mapped_column(String(8), nullable=False, server_default=text("'family'"))
+    root_folder_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("folders.id", ondelete="CASCADE"), nullable=True
+    )
 
     __table_args__ = (
         CheckConstraint("device_kind IN ('phone', 'tv')", name="ck_device_pairings_kind"),
+        CheckConstraint("role IN ('family', 'guest')", name="ck_device_pairings_role"),
+        CheckConstraint("role = 'family' OR root_folder_id IS NOT NULL", name="ck_device_pairings_guest_root"),
         CheckConstraint(
             "status IN ('pending', 'confirmed', 'consumed', 'expired')", name="ck_device_pairings_status"
         ),
