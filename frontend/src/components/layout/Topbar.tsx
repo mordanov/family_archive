@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { LogOut, User as UserIcon, Trash2, Archive, Download, LayoutGrid, List, Smartphone } from 'lucide-react'
+import { LogOut, User as UserIcon, Trash2, Archive, Download, LayoutGrid, List, Smartphone, MonitorSmartphone } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { authApi } from '@/api/auth'
@@ -54,6 +54,13 @@ export function Topbar() {
               {activeCount}
             </span>
           )}
+        </Link>
+        <Link
+          to="/devices"
+          className="rounded p-2 text-ink-muted hover:bg-surface-muted"
+          title={t('navigation.devices')}
+        >
+          <MonitorSmartphone size={18} />
         </Link>
         <a
           href="/android/family-archive-uploader.apk"
