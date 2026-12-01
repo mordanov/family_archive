@@ -57,8 +57,8 @@ cd android
 ./gradlew :app:installDebug      # install on a connected phone
 ```
 **Install without a cable:** in the web app tap the phone icon in the top bar — it downloads
-`/android/family-archive-uploader.apk`. CI (`build-deploy.yml`) builds it on every push to `main`
-(`versionCode` = run number) and bakes it into the frontend image. All builds are signed with the
+`/android/family-archive-uploader.apk`. CI (`build-deploy.yml`) builds it and the TV APK on every push to
+`main` (`versionCode` = run number) and bakes both into the frontend image. All builds are signed with the
 committed `android/app/debug.keystore`, so a newer APK installs over the old one.
 
 The app signs in with username/password and receives a revocable device token
@@ -72,19 +72,40 @@ is skipped. If the folder is deleted in the archive, auto-upload pauses until an
 if the device token is revoked, the app asks to sign in again.
 
 ### TV app (`android/tv`)
-A read-only viewer for Android TV ("Family Archive" in the TV launcher): browse folders with the remote
-and view photos full-screen. See [design spec](./docs/superpowers/specs/2026-12-01-android-tv-viewer-design.md).
+A read-only viewer for Android TV ("Family Archive" in the TV launcher): browse folders and the newest
+media with the remote, view photos, play videos, run slideshows and a photo frame.
+See [design spec](./docs/superpowers/specs/2026-12-01-android-tv-viewer-design.md).
 ```bash
 cd android
 ./gradlew :tv:testDebugUnitTest   # TV unit tests (all modules: ./gradlew testDebugUnitTest)
 ./gradlew :tv:installDebug        # install on a TV/emulator connected via adb
 ```
-For a real TV enable Developer options → USB/network debugging, then `adb connect <tv-ip>` before
-`installDebug` (or copy `tv/build/outputs/apk/debug/tv-debug.apk` and install it with a file manager).
+**Install without a cable:** the TV icon in the website's top bar (or the link under "Connect a TV" on the
+**Devices** page) downloads `/android/family-archive-tv.apk`; copy it to a USB stick and open it on the TV
+with a file manager (allow "Install unknown apps" for the file manager once). CI builds it together with
+the phone APK, signed with the same key, so a newer APK installs over the old one. For development enable
+Developer options → USB/network debugging and `adb connect <tv-ip>` before `installDebug`.
+
 On first start the TV shows the server address (`https://archive.miveralta.ru`); press OK, then enter the
 6-digit code under "Connect a TV" on the website's **Devices** page. Revoking the TV there sends it back
-to the code screen. Remote: D-pad moves, OK opens / toggles photo info, ◀ ▶ switch photos, Back goes up.
-Video playback, Recent and the photo frame follow in the next update.
+to the code screen.
+
+Remote:
+- **Grids** (Folders / Recent, chosen in the top bar, ▲ from the first row): D-pad moves, OK opens, Back goes
+  up a folder (from Recent: back to Folders). "▶ Slideshow" in a folder's header starts a slideshow of its photos.
+- **Viewer:** ◀ ▶ previous/next photo or video, OK toggles photo info or plays a video, ▼ starts the slideshow.
+- **Video:** ◀ ▶ seek ±10 s, OK play/pause, Back exits. Videos resume where you stopped (positions are kept on
+  the TV, removed once 95% was watched or after 180 days).
+- **Slideshow:** a photo every 5 s, videos skipped; any key pauses, then ◀ ▶ step and OK resumes.
+- **Photo frame** (top bar): random photos from the whole archive every 10 s with a cross-fade.
+
+**Screensaver:** the photo frame is also a system screensaver. Choose it under Settings → Device Preferences →
+Screen saver → "Family Archive photo frame". Some launchers (e.g. Xiaomi PatchWall) hide that menu; set it
+with adb instead, then wait for the screensaver timeout:
+```bash
+adb shell settings put secure screensaver_components com.familyarchive.tv/.frame.PhotoFrameDream
+adb shell settings put secure screensaver_enabled 1
+```
 
 ## Devices and TV pairing
 The **Devices** page (`/devices`, monitor icon in the top bar) lists every phone and TV signed in to the
