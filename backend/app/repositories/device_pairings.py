@@ -103,3 +103,20 @@ async def poll(db: AsyncSession, *, pairing_id: uuid_lib.UUID, poll_secret: str)
         return PollOutcome("issued", token, raw)
     await db.flush()
     return PollOutcome("gone")
+
+
+async def confirm(db: AsyncSession, *, code: str, user_id: int) -> DevicePairing | None:
+    """Mark the pending, unexpired pairing with this code as confirmed by user_id."""
+    await expire_stale(db)
+    res = await db.execute(
+        select(DevicePairing)
+        .where(DevicePairing.code == code, DevicePairing.status == "pending")
+        .with_for_update()
+    )
+    row = res.scalar_one_or_none()
+    if row is None:
+        return None
+    row.status = "confirmed"
+    row.confirmed_by = user_id
+    await db.flush()
+    return row

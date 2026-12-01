@@ -147,3 +147,19 @@ async def poll_pairing(
                          ip=_ip(request))
     await db.commit()
     return PairingToken(token=outcome.raw_token, device_token_id=token.id)
+
+
+@router.post("/pairings/confirm", response_model=PairingConfirmed, dependencies=[Depends(require_csrf)])
+async def confirm_pairing(
+    payload: PairingConfirm, request: Request, user: CurrentUser, db: AsyncSession = Depends(get_db)
+):
+    _pairing_confirm_limiter.check(f"pairing-confirm:{user.id}")
+    row = await device_pairings_repo.confirm(db, code=payload.code, user_id=user.id)
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pairing code not found")
+    await audit_repo.log(db, user_id=user.id, action="device_pairing_confirm", entity_type="device_pairing",
+                         entity_id=None,
+                         extra={"pairing_id": str(row.id), "device_name": row.device_name,
+                                "device_kind": row.device_kind},
+                         ip=_ip(request))
+    return PairingConfirmed(device_name=row.device_name, device_kind=row.device_kind)
