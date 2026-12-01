@@ -28,6 +28,14 @@ _Avoid_: PIN, activation code
 A phone or TV holding a device token; listed on the website's Devices page, where it can be revoked.
 _Avoid_: client, session
 
+**Device role**:
+What a paired TV may see, chosen when its pairing code is confirmed: _Family_ (the whole archive) or _Guest_ (only the Guest folder and below). Changing it requires re-pairing.
+_Avoid_: permission level, access mode
+
+**Guest folder**:
+The single folder whose subtree a Guest device can see.
+_Avoid_: public folder, shared folder (shares are a separate feature)
+
 **Photo frame**:
 Full-screen display of random archive photos on the TV, meant to run unattended.
 _Avoid_: screensaver (that is the Android system feature that may host it), ambient mode
