@@ -59,6 +59,13 @@ cd android
 The app signs in with username/password and receives a revocable device token
 (`POST /api/v1/auth/device-tokens`); all further requests use `Authorization: Bearer`.
 
+**Auto-upload.** Turn on "Auto-upload", choose an archive folder and one or more phone albums
+(e.g. Camera, WhatsApp Images). Only photos/videos added *after* an album was switched on are uploaded.
+Uploads run in the background over Wi-Fi (or mobile data if allowed), resume after interruptions, and
+never overwrite: a different file with the same name is stored as `name (2).jpg`, the same name and size
+is skipped. If the folder is deleted in the archive, auto-upload pauses until another folder is chosen;
+if the device token is revoked, the app asks to sign in again.
+
 ## Documentation 
 See [`docs/`](./docs/README.md):
 - [Business overview](./docs/01-business-overview.md) — what & why for non-engineers.
