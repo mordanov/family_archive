@@ -59,3 +59,25 @@ async def test_upload_wrong_size_rejected(auth_client):
     )
     assert r.status_code == 400
 
+
+
+async def _upload(auth_client, filename: str, content_type: str) -> dict:
+    body = b"x" * 64
+    init = await auth_client.post(
+        "/api/v1/uploads",
+        json={"folder_id": 1, "filename": filename, "size_bytes": len(body), "content_type": content_type},
+        headers=HDR,
+    )
+    up = init.json()["upload"]
+    await auth_client.put(f"/api/v1/uploads/{up['id']}/parts/1", content=body,
+                          headers={**HDR, "Content-Type": "application/octet-stream"})
+    done = await auth_client.post(f"/api/v1/uploads/{up['id']}/complete", headers=HDR)
+    assert done.status_code == 200, done.text
+    return done.json()["file"]
+
+
+async def test_media_content_type_comes_from_extension_when_declared_type_disagrees(auth_client):
+    assert (await _upload(auth_client, "clip.MP4", "application/octet-stream"))["content_type"] == "video/mp4"
+    assert (await _upload(auth_client, "old.avi", "application/x-troff-msvideo"))["content_type"] == "video/x-msvideo"
+    assert (await _upload(auth_client, "a.avi", "video/avi"))["content_type"] == "video/avi"
+    assert (await _upload(auth_client, "doc.pdf", "application/pdf"))["content_type"] == "application/pdf"

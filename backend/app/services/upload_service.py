@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.errors import BadRequest, Conflict, NotFound, TooLarge
+from app.media.content_types import normalize_content_type
 from app.repositories import audit as audit_repo
 from app.repositories import files as files_repo
 from app.repositories import folders as folders_repo
@@ -58,6 +59,7 @@ async def init_upload(
         raise BadRequest("Negative size")
     folder = await folders_repo.get(db, folder_id)
     name = sanitize_name(filename)
+    content_type = normalize_content_type(name, content_type)
 
     if on_conflict == "rename":
         await _lock_folder_names(db, folder.id)
