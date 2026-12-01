@@ -125,3 +125,13 @@ async def test_acceptance_upload_via_bearer_without_csrf(client):
 
     listing = await client.get("/api/v1/folders/1/children", headers=auth)
     assert "bearer-skeleton.txt" in {f["name"] for f in listing.json()["files"]}
+
+
+async def test_phone_login_records_kind_and_request_info(client):
+    from app.models import DeviceToken
+    body = await _create_token(client, name="Kind phone")
+    async with await _db() as db:
+        row = await db.get(DeviceToken, body["id"])
+    assert row.kind == "phone"
+    assert row.request_ip == "127.0.0.1"
+    assert abs((row.requested_at - row.created_at).total_seconds()) < 5

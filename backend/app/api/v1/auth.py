@@ -72,7 +72,9 @@ async def create_device_token(payload: DeviceTokenCreate, request: Request, db: 
     user = await users_repo.get_by_username(db, payload.username)
     if not user or not verify_password(user.password_hash, payload.password):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
-    row, raw = await device_tokens_repo.create(db, user_id=user.id, name=payload.device_name)
+    row, raw = await device_tokens_repo.create(
+        db, user_id=user.id, name=payload.device_name, request_ip=_ip(request)
+    )
     await audit_repo.log(db, user_id=user.id, action="device_token_create", entity_type="device_token",
                          entity_id=row.id, extra={"name": row.name}, ip=_ip(request))
     return DeviceTokenCreated(id=row.id, name=row.name, token=raw)
