@@ -1,6 +1,6 @@
 package com.familyarchive.uploader.auth
 
-import com.familyarchive.uploader.api.ApiFactory
+import com.familyarchive.core.api.ApiFactory
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -42,13 +42,5 @@ class AuthRepositoryTest {
         val result = runCatching { repo().login(server.url("/").toString(), "tester", "wrong", "Pixel") }
         assertTrue(result.exceptionOrNull() is HttpException)
         assertNull(store.token)
-    }
-
-    @Test
-    fun normalizeServerUrlVariants() {
-        assertEquals("https://a.example/api/v1/", normalizeServerUrl(" https://a.example "))
-        assertEquals("https://a.example/api/v1/", normalizeServerUrl("https://a.example/"))
-        assertEquals("https://a.example/api/v1/", normalizeServerUrl("https://a.example/api/v1"))
-        assertEquals("https://a.example/api/v1/", normalizeServerUrl("https://a.example/api/v1/"))
     }
 }

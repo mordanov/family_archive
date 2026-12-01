@@ -1,4 +1,4 @@
-package com.familyarchive.uploader.api
+package com.familyarchive.core.api
 
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType

@@ -7,7 +7,7 @@ import androidx.work.ListenableWorker
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
 import com.familyarchive.uploader.AppWorkerFactory
-import com.familyarchive.uploader.api.ApiFactory
+import com.familyarchive.core.api.ApiFactory
 import com.familyarchive.uploader.queue.AppDatabase
 import com.familyarchive.uploader.queue.UploadItem
 import com.familyarchive.uploader.queue.UploadSource

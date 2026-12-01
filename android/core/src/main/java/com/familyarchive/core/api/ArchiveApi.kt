@@ -1,4 +1,4 @@
-package com.familyarchive.uploader.api
+package com.familyarchive.core.api
 
 import okhttp3.RequestBody
 import okhttp3.ResponseBody

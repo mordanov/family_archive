@@ -1,4 +1,4 @@
-package com.familyarchive.uploader.auth
+package com.familyarchive.core.auth
 
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences

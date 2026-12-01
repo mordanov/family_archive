@@ -25,8 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.familyarchive.uploader.AppGraph
-import com.familyarchive.uploader.api.ArchiveApi
-import com.familyarchive.uploader.api.FolderDto
+import com.familyarchive.core.api.ArchiveApi
+import com.familyarchive.core.api.FolderDto
 import com.familyarchive.uploader.settings.FolderRef
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

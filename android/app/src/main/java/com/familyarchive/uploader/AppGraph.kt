@@ -8,11 +8,11 @@ import androidx.core.content.ContextCompat
 import androidx.room.Room
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
-import com.familyarchive.uploader.api.ApiFactory
-import com.familyarchive.uploader.api.ArchiveApi
+import com.familyarchive.core.api.ApiFactory
+import com.familyarchive.core.api.ArchiveApi
 import com.familyarchive.uploader.auth.AuthRepository
-import com.familyarchive.uploader.auth.EncryptedTokenStore
-import com.familyarchive.uploader.auth.TokenStore
+import com.familyarchive.core.auth.EncryptedTokenStore
+import com.familyarchive.core.auth.TokenStore
 import com.familyarchive.uploader.media.AutoScanner
 import com.familyarchive.uploader.media.AutoUploadScheduler
 import com.familyarchive.uploader.media.MediaQuery

@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "FamilyArchiveUploader"
-include(":app")
+include(":app", ":core")

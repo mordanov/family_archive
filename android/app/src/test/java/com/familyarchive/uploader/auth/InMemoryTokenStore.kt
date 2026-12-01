@@ -1,5 +1,7 @@
 package com.familyarchive.uploader.auth
 
+import com.familyarchive.core.auth.TokenStore
+
 class InMemoryTokenStore : TokenStore {
     override var serverUrl: String? = null
         private set

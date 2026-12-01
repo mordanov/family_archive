@@ -1,6 +1,6 @@
 package com.familyarchive.uploader.upload
 
-import com.familyarchive.uploader.api.ApiFactory
+import com.familyarchive.core.api.ApiFactory
 import com.familyarchive.uploader.queue.UploadItem
 import com.familyarchive.uploader.queue.UploadSource
 import kotlinx.coroutines.test.runTest

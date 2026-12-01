@@ -1,7 +1,9 @@
 package com.familyarchive.uploader.auth
 
-import com.familyarchive.uploader.api.ArchiveApi
-import com.familyarchive.uploader.api.DeviceTokenCreateDto
+import com.familyarchive.core.api.ArchiveApi
+import com.familyarchive.core.api.DeviceTokenCreateDto
+import com.familyarchive.core.auth.TokenStore
+import com.familyarchive.core.auth.normalizeServerUrl
 
 class AuthRepository(
     private val tokens: TokenStore,
@@ -14,10 +16,4 @@ class AuthRepository(
         val created = apiFor(base).createDeviceToken(DeviceTokenCreateDto(username, password, deviceName))
         tokens.save(base, created.token)
     }
-}
-
-fun normalizeServerUrl(input: String): String {
-    val trimmed = input.trim().trimEnd('/')
-    val withApi = if (trimmed.endsWith("/api/v1")) trimmed else "$trimmed/api/v1"
-    return "$withApi/"
 }

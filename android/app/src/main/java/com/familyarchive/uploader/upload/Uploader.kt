@@ -1,9 +1,9 @@
 package com.familyarchive.uploader.upload
 
-import com.familyarchive.uploader.api.ArchiveApi
-import com.familyarchive.uploader.api.ON_CONFLICT_RENAME
-import com.familyarchive.uploader.api.UploadCreateDto
-import com.familyarchive.uploader.api.UploadDto
+import com.familyarchive.core.api.ArchiveApi
+import com.familyarchive.core.api.ON_CONFLICT_RENAME
+import com.familyarchive.core.api.UploadCreateDto
+import com.familyarchive.core.api.UploadDto
 import com.familyarchive.uploader.queue.UploadItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
