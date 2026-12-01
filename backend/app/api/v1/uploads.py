@@ -49,6 +49,7 @@ async def init(payload: UploadCreate, request: Request, user: CurrentUser, db: A
         filename=payload.filename,
         size_bytes=payload.size_bytes,
         content_type=payload.content_type,
+        on_conflict=payload.on_conflict,
         ip=_ip(request),
     )
     if isinstance(result, dict) and result.get("action") == "skipped":

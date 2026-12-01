@@ -25,3 +25,14 @@ def sanitize_name(raw: str) -> str:
         raise BadRequest(f"Name longer than {MAX_NAME_LEN} characters")
     return name
 
+
+
+def numbered_name(name: str, n: int) -> str:
+    """`photo.jpg`, 2 -> `photo (2).jpg`. n == 1 returns the name unchanged; names without an
+    extension (or dotfiles like `.env`) get the suffix at the end."""
+    if n == 1:
+        return name
+    stem, dot, ext = name.rpartition(".")
+    if not dot or not stem:
+        return f"{name} ({n})"
+    return f"{stem} ({n}).{ext}"
