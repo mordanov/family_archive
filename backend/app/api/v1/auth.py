@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import uuid as uuid_lib
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,15 +12,28 @@ from app.auth.password import verify_password
 from app.core.config import settings
 from app.db.session import get_db
 from app.repositories import audit as audit_repo
+from app.repositories import device_pairings as device_pairings_repo
 from app.repositories import device_tokens as device_tokens_repo
 from app.repositories import sessions as sessions_repo
 from app.repositories import users as users_repo
-from app.schemas import DeviceTokenCreate, DeviceTokenCreated, DeviceTokenOut
+from app.schemas import (
+    DeviceTokenCreate,
+    DeviceTokenCreated,
+    DeviceTokenOut,
+    PairingConfirm,
+    PairingConfirmed,
+    PairingCreate,
+    PairingCreated,
+    PairingPoll,
+    PairingToken,
+)
 from app.utils.ratelimit import RateLimiter
 
 router = APIRouter()
 
 _login_limiter = RateLimiter(settings.MAX_LOGIN_ATTEMPTS_PER_15MIN, 900)
+_pairing_create_limiter = RateLimiter(settings.PAIRING_CREATE_PER_10MIN, 600)
+_pairing_confirm_limiter = RateLimiter(settings.PAIRING_CONFIRM_PER_10MIN, 600)
 
 
 def _ip(r: Request) -> str | None:
@@ -91,3 +107,43 @@ async def revoke_device_token(token_id: int, request: Request, user: CurrentUser
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device token not found")
     await audit_repo.log(db, user_id=user.id, action="device_token_revoke", entity_type="device_token",
                          entity_id=token_id, extra=None, ip=_ip(request))
+
+
+# ---------- device pairing (TV sign-in by code) ----------
+@router.post("/pairings", response_model=PairingCreated, status_code=status.HTTP_201_CREATED)
+async def create_pairing(payload: PairingCreate, request: Request, db: AsyncSession = Depends(get_db)):
+    # Anonymous and CSRF-free: the response is only useful to the device that asked for it.
+    _pairing_create_limiter.check(f"pairing:{_ip(request)}")
+    try:
+        row, secret = await device_pairings_repo.create(
+            db, device_name=payload.device_name, device_kind=payload.device_kind, request_ip=_ip(request)
+        )
+    except device_pairings_repo.CodeSpaceExhausted:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="No pairing codes available, try again later")
+    return PairingCreated(
+        pairing_id=row.id, code=row.code, poll_secret=secret, expires_at=row.expires_at, poll_interval=3
+    )
+
+
+@router.post(
+    "/pairings/{pairing_id}/poll",
+    response_model=PairingToken,
+    responses={202: {"description": "Not confirmed yet"}, 404: {}, 410: {"description": "Expired or already used"}},
+)
+async def poll_pairing(
+    pairing_id: uuid_lib.UUID, payload: PairingPoll, request: Request, db: AsyncSession = Depends(get_db)
+):
+    outcome = await device_pairings_repo.poll(db, pairing_id=pairing_id, poll_secret=payload.poll_secret)
+    if outcome is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pairing not found")
+    if outcome.state == "pending":
+        return JSONResponse(status_code=status.HTTP_202_ACCEPTED, content={"status": "pending"})
+    if outcome.state == "gone":
+        await db.commit()  # keep the 'expired' status despite the error response
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="Pairing expired or already used")
+    token = outcome.token
+    await audit_repo.log(db, user_id=token.user_id, action="device_token_create", entity_type="device_token",
+                         entity_id=token.id, extra={"name": token.name, "kind": token.kind, "via": "pairing"},
+                         ip=_ip(request))
+    await db.commit()
+    return PairingToken(token=outcome.raw_token, device_token_id=token.id)
