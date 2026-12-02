@@ -5,6 +5,7 @@ import com.familyarchive.tv.browse.mediaKey
 import com.familyarchive.tv.fileJson
 import com.familyarchive.tv.jsonResponse
 import com.familyarchive.tv.mediaPageJson
+import com.familyarchive.tv.net.RequestError
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockWebServer
@@ -51,7 +52,7 @@ class RecentFeedTest {
         feed.focus(mediaKey(5))
         feed.reload()
 
-        assertEquals("Server error (HTTP 500)", failed.error)
+        assertEquals(RequestError.Server(500), failed.error)
         assertNull(feed.state.value.error)
         assertEquals(mediaKey(5), feed.state.value.focusKey)
         assertEquals(listOf(5L), feed.state.value.media.map { it.id })

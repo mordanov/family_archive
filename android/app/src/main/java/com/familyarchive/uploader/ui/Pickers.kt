@@ -23,8 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.familyarchive.uploader.AppGraph
+import com.familyarchive.uploader.R
 import com.familyarchive.core.api.ArchiveApi
 import com.familyarchive.core.api.FolderDto
 import com.familyarchive.uploader.settings.FolderRef
@@ -35,7 +37,8 @@ import kotlin.coroutines.cancellation.CancellationException
 /** Browse archive folders from the root and pick one (auto-upload and share folders). */
 @Composable
 fun FolderPicker(api: ArchiveApi, onCancel: () -> Unit, onPicked: (FolderRef) -> Unit) {
-    var path by remember { mutableStateOf(listOf(FolderDto(AppGraph.ROOT_FOLDER_ID, null, "Archive"))) }
+    val rootName = stringResource(R.string.archive_root)
+    var path by remember { mutableStateOf(listOf(FolderDto(AppGraph.ROOT_FOLDER_ID, null, rootName))) }
     var children by remember { mutableStateOf<List<FolderDto>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val current = path.last()
@@ -56,10 +59,10 @@ fun FolderPicker(api: ArchiveApi, onCancel: () -> Unit, onPicked: (FolderRef) ->
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(path.joinToString(" / ") { it.name }, style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { onPicked(FolderRef(current.id, path.joinToString("/") { it.name })) }) { Text("Use this folder") }
-            OutlinedButton(onClick = onCancel) { Text("Cancel") }
+            Button(onClick = { onPicked(FolderRef(current.id, path.joinToString("/") { it.name })) }) { Text(stringResource(R.string.use_this_folder)) }
+            OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        error?.let { Text(stringResource(R.string.folders_load_failed, it), color = MaterialTheme.colorScheme.error) }
         if (children == null && error == null) CircularProgressIndicator()
         LazyColumn {
             items(children.orEmpty(), key = { it.id }) { folder ->
@@ -101,16 +104,16 @@ fun AlbumPicker(graph: AppGraph, onDone: () -> Unit) {
     }
 
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Albums to upload", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.albums_to_upload), style = MaterialTheme.typography.titleMedium)
         Text(
-            "Only photos and videos added after an album is switched on are uploaded.",
+            stringResource(R.string.albums_hint),
             style = MaterialTheme.typography.bodySmall,
         )
-        Button(onClick = onDone) { Text("Done") }
+        Button(onClick = onDone) { Text(stringResource(R.string.done)) }
         val all = (names.orEmpty() + enabled).distinct().sorted()
         when {
             names == null -> CircularProgressIndicator()
-            all.isEmpty() -> Text("No albums found. Turn on auto-upload first to allow photo access.")
+            all.isEmpty() -> Text(stringResource(R.string.no_albums))
         }
         LazyColumn {
             items(all, key = { it }) { name ->

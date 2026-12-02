@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -22,7 +23,10 @@ import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.SuccessResult
 import com.familyarchive.core.api.ArchiveApi
-import com.familyarchive.tv.net.errorMessage
+import com.familyarchive.tv.R
+import com.familyarchive.tv.net.RequestError
+import com.familyarchive.tv.net.requestError
+import com.familyarchive.tv.ui.text
 import com.familyarchive.tv.ui.KeepScreenOn
 import com.familyarchive.tv.viewer.CenteredMessage
 import com.familyarchive.tv.viewer.StreamUrls
@@ -37,6 +41,13 @@ private const val SKIP_MS = 1_000L
 
 private data class FrameSlide(val fileId: Long, val url: String)
 
+/** What is shown until the first photo is on screen. */
+private sealed interface FrameStatus {
+    data object Loading : FrameStatus
+    data object Empty : FrameStatus
+    data class Failed(val error: RequestError) : FrameStatus
+}
+
 /**
  * Random photos every 10 s with a cross-fade, forever. Used by the Photo frame tab (the caller adds Back)
  * and by the screensaver. A photo is switched in only after it is fully loaded; errors keep the last photo.
@@ -47,7 +58,7 @@ fun PhotoFrameScreen(api: ArchiveApi, streamUrls: StreamUrls) {
     val context = LocalContext.current
     val frame = remember(api) { PhotoFrame(api) }
     var slide by remember { mutableStateOf<FrameSlide?>(null) }
-    var message by remember { mutableStateOf("Loading…") }
+    var status by remember { mutableStateOf<FrameStatus>(FrameStatus.Loading) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     // Pause while stopped (Home, dream ended) so we don't keep fetching and decoding in the background.
@@ -57,7 +68,7 @@ fun PhotoFrameScreen(api: ArchiveApi, streamUrls: StreamUrls) {
                 val wait = try {
                     val file = frame.next()
                     if (file == null) {
-                        message = "No photos in the archive yet"
+                        status = FrameStatus.Empty
                         FRAME_MS
                     } else {
                         val url = streamUrls.forFile(file.id)
@@ -71,7 +82,7 @@ fun PhotoFrameScreen(api: ArchiveApi, streamUrls: StreamUrls) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    message = errorMessage(e)
+                    status = FrameStatus.Failed(requestError(e))
                     FRAME_MS
                 }
                 delay(wait)
@@ -80,7 +91,15 @@ fun PhotoFrameScreen(api: ArchiveApi, streamUrls: StreamUrls) {
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        if (slide == null) CenteredMessage(message)
+        if (slide == null) {
+            CenteredMessage(
+                when (val s = status) {
+                    FrameStatus.Loading -> stringResource(R.string.loading)
+                    FrameStatus.Empty -> stringResource(R.string.frame_empty)
+                    is FrameStatus.Failed -> s.error.text()
+                },
+            )
+        }
         Crossfade(targetState = slide, animationSpec = tween(CROSSFADE_MS), label = "photo-frame") { shown ->
             if (shown != null) {
                 AsyncImage(

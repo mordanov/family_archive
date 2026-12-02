@@ -7,6 +7,7 @@ import com.familyarchive.tv.fileJson
 import com.familyarchive.tv.folderJson
 import com.familyarchive.tv.jsonResponse
 import com.familyarchive.tv.listingJson
+import com.familyarchive.tv.net.RequestError
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockWebServer
@@ -107,7 +108,7 @@ class BrowserTest {
         val failed = browser.state.value
         browser.reload()
 
-        assertEquals("Server error (HTTP 500)", failed.error)
+        assertEquals(RequestError.Server(500), failed.error)
         assertFalse(failed.loading)
         assertNull(browser.state.value.error)
         assertEquals(1, browser.state.value.media.size)
@@ -138,7 +139,7 @@ class BrowserTest {
         val failed = browser.state.value
         browser.reload()
 
-        assertEquals("No connection to the server", failed.error)
+        assertEquals(RequestError.Offline, failed.error)
         assertFalse(failed.loading)
         assertEquals(emptyList<Crumb>(), failed.path)
         assertEquals(listOf(home), browser.state.value.path)
@@ -152,7 +153,7 @@ class BrowserTest {
 
         browser.reload()
 
-        assertEquals("Not allowed on this TV", browser.state.value.error)
+        assertEquals(RequestError.Forbidden, browser.state.value.error)
     }
 
     @Test

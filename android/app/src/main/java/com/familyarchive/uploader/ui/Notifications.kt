@@ -14,6 +14,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.ForegroundInfo
+import com.familyarchive.core.i18n.localized
+import com.familyarchive.uploader.R
 
 object Notifications {
     private const val CHANNEL_PROGRESS = "uploads"
@@ -22,19 +24,21 @@ object Notifications {
     private const val ID_SIGN_IN = 2
 
     fun createChannels(context: Context) {
+        val res = context.localized()
         context.getSystemService(NotificationManager::class.java).createNotificationChannels(
             listOf(
-                NotificationChannel(CHANNEL_PROGRESS, "Uploads", NotificationManager.IMPORTANCE_LOW),
-                NotificationChannel(CHANNEL_ALERTS, "Alerts", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL_PROGRESS, res.getString(R.string.channel_uploads), NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL_ALERTS, res.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_DEFAULT),
             ),
         )
     }
 
     fun foregroundInfo(context: Context, done: Int, total: Int): ForegroundInfo {
+        val res = context.localized()
         val notification = NotificationCompat.Builder(context, CHANNEL_PROGRESS)
             .setSmallIcon(android.R.drawable.stat_sys_upload)
-            .setContentTitle("Uploading to Family Archive")
-            .setContentText("${done + 1} of $total")
+            .setContentTitle(res.getString(R.string.notification_uploading))
+            .setContentText(res.getString(R.string.notification_progress, done + 1, total))
             .setProgress(total, done, false)
             .setOngoing(true)
             .setSilent(true)
@@ -50,10 +54,11 @@ object Notifications {
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
+        val res = context.localized()
         val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(android.R.drawable.stat_notify_error)
-            .setContentTitle("Family Archive: sign in again")
-            .setContentText("Uploads are paused until you sign in.")
+            .setContentTitle(res.getString(R.string.notification_sign_in_title))
+            .setContentText(res.getString(R.string.notification_sign_in_text))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

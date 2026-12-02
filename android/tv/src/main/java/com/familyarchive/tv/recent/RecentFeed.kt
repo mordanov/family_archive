@@ -5,7 +5,7 @@ import com.familyarchive.tv.browse.BrowserState
 import com.familyarchive.tv.browse.Crumb
 import com.familyarchive.tv.browse.PREFETCH_DISTANCE
 import com.familyarchive.tv.browse.isMedia
-import com.familyarchive.tv.net.errorMessage
+import com.familyarchive.tv.net.requestError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,7 +34,7 @@ class RecentFeed(private val api: ArchiveApi) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            _state.update { it.copy(loading = false, error = errorMessage(e)) }
+            _state.update { it.copy(loading = false, error = requestError(e)) }
         }
     }
 

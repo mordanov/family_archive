@@ -13,7 +13,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.familyarchive.core.api.FileDto
-import com.familyarchive.tv.net.errorMessage
+import com.familyarchive.tv.net.requestError
 import com.familyarchive.tv.viewer.StreamUrls
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -47,7 +47,7 @@ class VideoSession(
         .build()
 
     /** A fatal error to show instead of the video; null while all is well. */
-    var error by mutableStateOf<String?>(null)
+    var error by mutableStateOf<VideoError?>(null)
         private set
 
     var isPlaying by mutableStateOf(false)
@@ -80,7 +80,7 @@ class VideoSession(
         override fun onPlayerError(e: PlaybackException) {
             when (val failure = classifyPlayerError(e.errorCode, httpStatusOf(e), urlRefreshed)) {
                 PlayerFailure.RefreshUrl -> refreshUrl()
-                is PlayerFailure.Fatal -> error = failure.message
+                is PlayerFailure.Fatal -> error = failure.error
             }
         }
     }
@@ -97,7 +97,7 @@ class VideoSession(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = errorMessage(e)
+            error = VideoError.Request(requestError(e))
         }
         return resumeAt
     }
@@ -138,7 +138,7 @@ class VideoSession(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = errorMessage(e)
+                error = VideoError.Request(requestError(e))
             }
         }
     }

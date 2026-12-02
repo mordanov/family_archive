@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language">Язык</string>
+    <string name="language_system">Системный</string>
+
+    <string name="server_url">Адрес сервера</string>
+    <string name="username">Имя пользователя</string>
+    <string name="password">Пароль</string>
+    <string name="sign_in">Войти</string>
+    <string name="login_wrong_credentials">Неверное имя пользователя или пароль.</string>
+    <string name="login_http_error">Не удалось войти (HTTP %1$d).</string>
+    <string name="login_network_error">Не удаётся связаться с сервером.</string>
+    <string name="login_invalid_url">Неверный адрес сервера.</string>
+    <string name="login_failed">Не удалось войти: %1$s</string>
+
+    <string name="auto_upload">Автозагрузка новых фото и видео</string>
+    <string name="use_mobile_data">Использовать мобильный интернет</string>
+    <string name="auto_upload_folder">Папка автозагрузки: %1$s</string>
+    <string name="not_chosen">не выбрана</string>
+    <string name="choose_folder">Выбрать папку</string>
+    <string name="albums_list">Альбомы: %1$s</string>
+    <string name="albums_none">нет</string>
+    <string name="choose_albums">Выбрать альбомы</string>
+    <string name="keep_album_folders">Сохранять папки альбомов (%1$s/%2$s)</string>
+    <string name="keep_album_folders_folder">Папка</string>
+    <string name="keep_album_folders_album">Камера</string>
+    <string name="full_access_needed">Для автозагрузки нужен доступ ко всем фото и видео. Выберите «Разрешить все» в запросе (или в настройках приложения).</string>
+    <string name="allow_access">Разрешить доступ</string>
+    <string name="choose_folder_to_start">Выберите папку, чтобы начать загрузку.</string>
+    <string name="choose_at_least_one_album">Выберите хотя бы один альбом.</string>
+    <string name="share_folder">Папка для «Поделиться»: %1$s</string>
+    <string name="choose_share_folder">Выбрать папку для «Поделиться»</string>
+    <string name="share_not_ready">Выберите папку для «Поделиться», затем снова отправьте файлы.</string>
+    <string name="retry">Повторить</string>
+
+    <string name="status_pending">В очереди</string>
+    <string name="status_uploading">Загружается</string>
+    <string name="status_done">Загружено</string>
+    <string name="status_skipped">Пропущено</string>
+    <string name="status_failed">Ошибка</string>
+    <string name="status_with_error">%1$s — %2$s</string>
+    <string name="error_too_large">слишком большой файл</string>
+    <string name="error_source_changed">файл изменился</string>
+    <string name="error_source_missing">файл не найден</string>
+    <string name="error_network">ошибка сети</string>
+
+    <string name="archive_root">Архив</string>
+    <string name="use_this_folder">Выбрать эту папку</string>
+    <string name="cancel">Отмена</string>
+    <string name="folders_load_failed">Не удалось загрузить папки: %1$s</string>
+    <string name="albums_to_upload">Альбомы для загрузки</string>
+    <string name="albums_hint">Загружаются только фото и видео, добавленные после включения альбома.</string>
+    <string name="done">Готово</string>
+    <string name="no_albums">Альбомы не найдены. Сначала включите автозагрузку, чтобы разрешить доступ к фото.</string>
+
+    <string name="update_available">Доступно обновление</string>
+    <string name="update_available_text">Доступна новая версия Family Archive (%1$d).</string>
+    <string name="update">Обновить</string>
+    <string name="later">Позже</string>
+    <string name="update_downloading">Загрузка обновления</string>
+    <string name="update_ready">Обновление готово</string>
+    <string name="update_no_installer">На этом устройстве не открывается установщик. Установите приложение с сайта.</string>
+    <string name="update_needs_permission">Разрешите Family Archive устанавливать приложения, вернитесь и нажмите «Установить».</string>
+    <string name="update_downloaded">Версия %1$d загружена.</string>
+    <string name="install">Установить</string>
+    <string name="update_failed">Не удалось обновить</string>
+    <string name="update_download_failed">Не удалось скачать обновление.</string>
+    <string name="update_download_failed_detail">Не удалось скачать обновление: %1$s</string>
+    <string name="update_not_this_app">Скачанный файл не является более новой версией этого приложения.</string>
+    <string name="close">Закрыть</string>
+
+    <string name="nothing_to_upload">Нечего загружать</string>
+    <plurals name="share_preparing">
+        <item quantity="one">Подготовка %d файла…</item>
+        <item quantity="few">Подготовка %d файлов…</item>
+        <item quantity="many">Подготовка %d файлов…</item>
+        <item quantity="other">Подготовка %d файла…</item>
+    </plurals>
+    <plurals name="share_queued">
+        <item quantity="one">%1$d файл → %2$s</item>
+        <item quantity="few">%1$d файла → %2$s</item>
+        <item quantity="many">%1$d файлов → %2$s</item>
+        <item quantity="other">%1$d файла → %2$s</item>
+    </plurals>
+    <plurals name="share_unreadable">
+        <item quantity="one">Не удалось прочитать %d файл</item>
+        <item quantity="few">Не удалось прочитать %d файла</item>
+        <item quantity="many">Не удалось прочитать %d файлов</item>
+        <item quantity="other">Не удалось прочитать %d файла</item>
+    </plurals>
+
+    <string name="channel_uploads">Загрузки</string>
+    <string name="channel_alerts">Уведомления</string>
+    <string name="notification_uploading">Загрузка в Family Archive</string>
+    <string name="notification_progress">%1$d из %2$d</string>
+    <string name="notification_sign_in_title">Family Archive: войдите снова</string>
+    <string name="notification_sign_in_text">Загрузки приостановлены, пока вы не войдёте.</string>
+</resources>

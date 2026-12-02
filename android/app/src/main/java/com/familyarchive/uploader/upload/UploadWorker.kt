@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.familyarchive.uploader.queue.UploadError
 import com.familyarchive.uploader.queue.UploadItem
 import com.familyarchive.uploader.queue.UploadStatus
 import retrofit2.HttpException
@@ -47,7 +48,7 @@ class UploadWorker(
                         return Result.failure()
                     }
                     408, 429, in 500..599 -> if (!giveUp(item, "HTTP ${e.code()}")) return Result.retry()
-                    413 -> queue.markFailed(item.id, "too large")
+                    413 -> queue.markFailed(item.id, UploadError.TOO_LARGE)
                     else -> queue.markFailed(item.id, "HTTP ${e.code()}")
                 }
             } catch (e: FolderMissingException) {
@@ -56,11 +57,11 @@ class UploadWorker(
                 deps.events.onFolderMissing(source)
                 return Result.success()
             } catch (e: SourceChangedException) {
-                queue.markFailed(item.id, "source changed")
+                queue.markFailed(item.id, UploadError.SOURCE_CHANGED)
             } catch (e: FileNotFoundException) {
-                queue.markFailed(item.id, "source missing")
+                queue.markFailed(item.id, UploadError.SOURCE_MISSING)
             } catch (e: IOException) {
-                if (!giveUp(item, "network error")) return Result.retry()
+                if (!giveUp(item, UploadError.NETWORK)) return Result.retry()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

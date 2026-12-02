@@ -1,5 +1,6 @@
 package com.familyarchive.uploader.ui
 
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -24,13 +26,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.familyarchive.core.i18n.localized
 import com.familyarchive.uploader.AppGraph
+import com.familyarchive.uploader.R
 import com.familyarchive.uploader.UploaderApp
 import com.familyarchive.uploader.settings.FolderRef
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
 
 private enum class Screen { HOME, FOLDER, SHARE_FOLDER, ALBUMS }
 
@@ -43,8 +50,13 @@ class MainActivity : ComponentActivity() {
     /** Opened from "Share" before a share folder was set up. */
     private var shareNotReady by mutableStateOf(false)
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.localized())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Notifications.createChannels(this) // channel names follow a language switch
         graph = (application as UploaderApp).graph
         loggedIn = graph.auth.isLoggedIn
         shareNotReady = intent.getBooleanExtra(EXTRA_SHARE_NOT_READY, false)
@@ -88,7 +100,7 @@ private fun AppScreens(graph: AppGraph, shareNotReady: Boolean, onShareFolderCho
     when (screen) {
         Screen.HOME -> HomeScreen(
             graph,
-            shareNotice = if (shareNotReady) "Choose a folder for Share, then share the files again." else null,
+            shareNotReady = shareNotReady,
             onPickFolder = { screen = Screen.FOLDER },
             onPickShareFolder = { screen = Screen.SHARE_FOLDER },
             onPickAlbums = { screen = Screen.ALBUMS },
@@ -123,23 +135,37 @@ private fun LoginScreen(graph: AppGraph, onLoggedIn: () -> Unit) {
     var server by remember { mutableStateOf("https://") }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
     val scope = rememberCoroutineScope()
 
     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Family Archive", style = MaterialTheme.typography.headlineSmall)
-        OutlinedTextField(server, { server = it }, label = { Text("Server URL") },
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
+        OutlinedTextField(server, { server = it }, label = { Text(stringResource(R.string.server_url)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
-        OutlinedTextField(username, { username = it }, label = { Text("Username") })
-        OutlinedTextField(password, { password = it }, label = { Text("Password") },
+        OutlinedTextField(username, { username = it }, label = { Text(stringResource(R.string.username)) })
+        OutlinedTextField(password, { password = it }, label = { Text(stringResource(R.string.password)) },
             visualTransformation = PasswordVisualTransformation())
         Button(onClick = {
             scope.launch {
                 error = runCatching { graph.auth.login(server, username, password, Build.MODEL) }
-                    .exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName }
+                    .exceptionOrNull()
                 if (error == null) onLoggedIn()
             }
-        }) { Text("Sign in") }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        }) { Text(stringResource(R.string.sign_in)) }
+        error?.let { Text(loginError(it), color = MaterialTheme.colorScheme.error) }
+        HorizontalDivider()
+        LanguagePicker()
     }
+}
+
+@Composable
+private fun loginError(e: Throwable): String = when (e) {
+    is HttpException -> if (e.code() == 401 || e.code() == 403) {
+        stringResource(R.string.login_wrong_credentials)
+    } else {
+        stringResource(R.string.login_http_error, e.code())
+    }
+    is IOException -> stringResource(R.string.login_network_error)
+    is IllegalArgumentException -> stringResource(R.string.login_invalid_url) // Retrofit rejects a malformed base URL
+    else -> stringResource(R.string.login_failed, e.message ?: e.javaClass.simpleName)
 }

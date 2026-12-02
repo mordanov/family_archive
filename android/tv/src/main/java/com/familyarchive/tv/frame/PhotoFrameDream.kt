@@ -1,10 +1,12 @@
 package com.familyarchive.tv.frame
 
+import android.content.Context
 import android.service.dreams.DreamService
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -13,6 +15,8 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.familyarchive.core.i18n.localized
+import com.familyarchive.tv.R
 import com.familyarchive.tv.TvApp
 import com.familyarchive.tv.TvGraph
 import com.familyarchive.tv.auth.AuthState
@@ -31,6 +35,10 @@ class PhotoFrameDream : DreamService(), SavedStateRegistryOwner {
 
     override val lifecycle: Lifecycle get() = lifecycleRegistry
     override val savedStateRegistry: SavedStateRegistry get() = savedState.savedStateRegistry
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.localized())
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -74,6 +82,6 @@ private fun DreamContent(graph: TvGraph) {
             val streamUrls = remember(a.session.id) { StreamUrls(a.session.api) }
             PhotoFrameScreen(a.session.api, streamUrls)
         }
-        is AuthState.SignedOut -> CenteredMessage("Open Family Archive to connect this TV")
+        is AuthState.SignedOut -> CenteredMessage(stringResource(R.string.frame_not_connected))
     }
 }

@@ -26,12 +26,14 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil.imageLoader
 import com.familyarchive.core.api.FileDto
+import com.familyarchive.tv.R
 import com.familyarchive.tv.ui.KeepScreenOn
 import com.familyarchive.tv.viewer.CenteredMessage
 import com.familyarchive.tv.viewer.FullHdImage
@@ -55,7 +57,7 @@ fun SlideshowScreen(items: List<FileDto>, start: Int, streamUrls: StreamUrls, on
     BackHandler { onClose(show?.current) }
     val current = show
     if (current == null) {
-        CenteredMessage("No photos here")
+        CenteredMessage(stringResource(R.string.slideshow_empty))
         return
     }
     KeepScreenOn()
@@ -98,7 +100,7 @@ fun SlideshowScreen(items: List<FileDto>, start: Int, streamUrls: StreamUrls, on
         FullHdImage(current.current, streamUrls)
         if (current.paused) {
             Text(
-                "Paused  ·  ◀ ▶ browse  ·  OK resume",
+                stringResource(R.string.slideshow_paused),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

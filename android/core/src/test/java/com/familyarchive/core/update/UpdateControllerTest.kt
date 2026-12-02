@@ -82,9 +82,9 @@ class UpdateControllerTest {
         val c = controller(device, download = { _, f, _ -> if (++attempts == 1) throw IOException("reset") else f.writeText("apk") })
         c.check("https://a.ru/"); advanceUntilIdle()
         c.accept(); advanceUntilIdle()
-        assertEquals(UpdateState.Failed(update, "Download failed: reset"), c.state.value)
+        assertEquals(UpdateState.Failed(update, UpdateFailure.DOWNLOAD, "reset"), c.state.value)
         c.accept(); advanceUntilIdle()
-        assertEquals(UpdateState.Failed(update, "The downloaded file is not an update of this app"), c.state.value)
+        assertEquals(UpdateState.Failed(update, UpdateFailure.NOT_THIS_APP), c.state.value)
         device.valid = true
         c.accept(); advanceUntilIdle()
         assertEquals(UpdateState.Ready(update), c.state.value)

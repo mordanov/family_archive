@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.tv.material3.Button
@@ -29,8 +30,10 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import com.familyarchive.core.update.UpdateController
+import com.familyarchive.core.update.UpdateFailure
 import com.familyarchive.core.update.UpdateState
 import com.familyarchive.core.update.perform
+import com.familyarchive.tv.R
 
 /** Offers a newer release, downloads it and hands it to the system installer; driven by the remote. */
 @Composable
@@ -46,38 +49,40 @@ fun UpdateDialog(updates: UpdateController) {
     when (val s = state) {
         UpdateState.None -> {}
         is UpdateState.Available -> Panel(
-            "Update available",
-            "A new version (${s.update.versionCode}) of Family Archive is available.",
-            "Update" to updates::accept,
-            "Later" to updates::later,
+            stringResource(R.string.update_available_title),
+            stringResource(R.string.update_available_message, s.update.versionCode),
+            stringResource(R.string.update_accept) to updates::accept,
+            stringResource(R.string.update_later) to updates::later,
             onBack = updates::later,
         )
         is UpdateState.Downloading -> Panel(
-            "Downloading update",
-            "${s.percent}%",
-            "Cancel" to updates::later,
+            stringResource(R.string.update_downloading_title),
+            stringResource(R.string.update_percent, s.percent),
+            stringResource(R.string.update_cancel) to updates::later,
             onBack = updates::later,
         )
         is UpdateState.Ready -> {
             LaunchedEffect(s.autoInstall) { if (s.autoInstall) install() }
             Panel(
-                "Update ready",
+                stringResource(R.string.update_ready_title),
                 when {
-                    noScreen -> "This TV cannot open the installer. Install the app from a USB drive."
-                    s.needsPermission ->
-                        "Allow Family Archive to install apps (\"Unknown sources\"), come back and press Install."
-                    else -> "Version ${s.update.versionCode} is downloaded."
+                    noScreen -> stringResource(R.string.update_no_installer)
+                    s.needsPermission -> stringResource(R.string.update_needs_permission)
+                    else -> stringResource(R.string.update_downloaded, s.update.versionCode)
                 },
-                "Install" to ::install,
-                "Later" to updates::later,
+                stringResource(R.string.update_install) to ::install,
+                stringResource(R.string.update_later) to updates::later,
                 onBack = updates::later,
             )
         }
         is UpdateState.Failed -> Panel(
-            "Update failed",
-            s.message,
-            "Retry" to updates::accept,
-            "Close" to updates::later,
+            stringResource(R.string.update_failed_title),
+            when (s.reason) {
+                UpdateFailure.DOWNLOAD -> stringResource(R.string.update_download_failed, s.detail.orEmpty())
+                UpdateFailure.NOT_THIS_APP -> stringResource(R.string.update_not_this_app)
+            },
+            stringResource(R.string.retry) to updates::accept,
+            stringResource(R.string.update_close) to updates::later,
             onBack = updates::later,
         )
     }

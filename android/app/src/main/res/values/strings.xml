@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Family Archive</string>
+
+    <!-- Language switcher; the language names are always shown in their own language. -->
+    <string name="language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_russian" translatable="false">Русский</string>
+
+    <!-- Sign in -->
+    <string name="server_url">Server URL</string>
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="sign_in">Sign in</string>
+    <string name="login_wrong_credentials">Wrong username or password.</string>
+    <string name="login_http_error">Sign-in failed (HTTP %1$d).</string>
+    <string name="login_network_error">Cannot reach the server.</string>
+    <string name="login_invalid_url">Invalid server URL.</string>
+    <string name="login_failed">Sign-in failed: %1$s</string>
+
+    <!-- Home -->
+    <string name="auto_upload">Auto-upload new photos and videos</string>
+    <string name="use_mobile_data">Use mobile data</string>
+    <string name="auto_upload_folder">Auto-upload folder: %1$s</string>
+    <string name="not_chosen">not chosen</string>
+    <string name="choose_folder">Choose folder</string>
+    <string name="albums_list">Albums: %1$s</string>
+    <string name="albums_none">none</string>
+    <string name="choose_albums">Choose albums</string>
+    <!-- %1$s: destination folder, %2$s: first album -->
+    <string name="keep_album_folders">Keep album folders (%1$s/%2$s)</string>
+    <string name="keep_album_folders_folder">Folder</string>
+    <string name="keep_album_folders_album">Camera</string>
+    <string name="full_access_needed">Auto-upload needs access to all photos and videos. Choose \"Allow all\" when asked (or in app settings).</string>
+    <string name="allow_access">Allow access</string>
+    <string name="choose_folder_to_start">Choose a folder to start uploading.</string>
+    <string name="choose_at_least_one_album">Choose at least one album.</string>
+    <string name="share_folder">Folder for Share: %1$s</string>
+    <string name="choose_share_folder">Choose folder for Share</string>
+    <string name="share_not_ready">Choose a folder for Share, then share the files again.</string>
+    <string name="retry">Retry</string>
+
+    <!-- Upload statuses in the recent list -->
+    <string name="status_pending">Pending</string>
+    <string name="status_uploading">Uploading</string>
+    <string name="status_done">Done</string>
+    <string name="status_skipped">Skipped</string>
+    <string name="status_failed">Failed</string>
+    <!-- %1$s: status, %2$s: error -->
+    <string name="status_with_error">%1$s — %2$s</string>
+    <string name="error_too_large">too large</string>
+    <string name="error_source_changed">source changed</string>
+    <string name="error_source_missing">source missing</string>
+    <string name="error_network">network error</string>
+
+    <!-- Pickers -->
+    <string name="archive_root">Archive</string>
+    <string name="use_this_folder">Use this folder</string>
+    <string name="cancel">Cancel</string>
+    <string name="folders_load_failed">Could not load folders: %1$s</string>
+    <string name="albums_to_upload">Albums to upload</string>
+    <string name="albums_hint">Only photos and videos added after an album is switched on are uploaded.</string>
+    <string name="done">Done</string>
+    <string name="no_albums">No albums found. Turn on auto-upload first to allow photo access.</string>
+
+    <!-- Update dialog -->
+    <string name="update_available">Update available</string>
+    <string name="update_available_text">A new version (%1$d) of Family Archive is available.</string>
+    <string name="update">Update</string>
+    <string name="later">Later</string>
+    <string name="update_downloading">Downloading update</string>
+    <string name="percent" translatable="false">%1$d%%</string>
+    <string name="update_ready">Update ready</string>
+    <string name="update_no_installer">This device cannot open the installer. Install the app from the website.</string>
+    <string name="update_needs_permission">Allow Family Archive to install apps, come back and tap Install.</string>
+    <string name="update_downloaded">Version %1$d is downloaded.</string>
+    <string name="install">Install</string>
+    <string name="update_failed">Update failed</string>
+    <string name="update_download_failed">Download failed.</string>
+    <string name="update_download_failed_detail">Download failed: %1$s</string>
+    <string name="update_not_this_app">The downloaded file is not a newer version of this app.</string>
+    <string name="close">Close</string>
+
+    <!-- Share -->
+    <string name="nothing_to_upload">Nothing to upload</string>
+    <plurals name="share_preparing">
+        <item quantity="one">Preparing %d file…</item>
+        <item quantity="other">Preparing %d files…</item>
+    </plurals>
+    <!-- %2$s: destination folder -->
+    <plurals name="share_queued">
+        <item quantity="one">%1$d file → %2$s</item>
+        <item quantity="other">%1$d files → %2$s</item>
+    </plurals>
+    <plurals name="share_unreadable">
+        <item quantity="one">%d file couldn\'t be read</item>
+        <item quantity="other">%d files couldn\'t be read</item>
+    </plurals>
+
+    <!-- Notifications -->
+    <string name="channel_uploads">Uploads</string>
+    <string name="channel_alerts">Alerts</string>
+    <string name="notification_uploading">Uploading to Family Archive</string>
+    <string name="notification_progress">%1$d of %2$d</string>
+    <string name="notification_sign_in_title">Family Archive: sign in again</string>
+    <string name="notification_sign_in_text">Uploads are paused until you sign in.</string>
+</resources>

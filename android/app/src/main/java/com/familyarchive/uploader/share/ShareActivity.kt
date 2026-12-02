@@ -1,5 +1,6 @@
 package com.familyarchive.uploader.share
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -16,10 +17,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
+import com.familyarchive.core.i18n.localized
+import com.familyarchive.uploader.R
 import com.familyarchive.uploader.UploaderApp
 import com.familyarchive.uploader.ui.MainActivity
 import kotlinx.coroutines.NonCancellable
@@ -31,12 +35,16 @@ import kotlinx.coroutines.withContext
 
 /** Target of Android "Share": queues the files for the share folder, or opens the app when that isn't set up. */
 class ShareActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.localized())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val graph = (application as UploaderApp).graph
         val uris = sharedUris(intent)
         if (uris.isEmpty()) {
-            toast("Nothing to upload")
+            toast(getString(R.string.nothing_to_upload))
             finish()
             return
         }
@@ -62,7 +70,7 @@ class ShareActivity : ComponentActivity() {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         CircularProgressIndicator()
-                        Text("Preparing ${files(uris.size)}…")
+                        Text(pluralStringResource(R.plurals.share_preparing, uris.size, uris.size))
                     }
                 }
             }
@@ -73,10 +81,12 @@ class ShareActivity : ComponentActivity() {
             val result = model.result.filterNotNull().first()
             toast(
                 buildString {
-                    if (result.queued > 0) append("${files(result.queued)} → ${folder.label}")
+                    if (result.queued > 0) {
+                        append(resources.getQuantityString(R.plurals.share_queued, result.queued, result.queued, folder.label))
+                    }
                     if (result.failed > 0) {
                         if (isNotEmpty()) append("; ")
-                        append("${files(result.failed)} couldn't be read")
+                        append(resources.getQuantityString(R.plurals.share_unreadable, result.failed, result.failed))
                     }
                 },
             )
@@ -85,8 +95,6 @@ class ShareActivity : ComponentActivity() {
     }
 
     private fun toast(text: String) = Toast.makeText(applicationContext, text, Toast.LENGTH_LONG).show()
-
-    private fun files(n: Int) = if (n == 1) "1 file" else "$n files"
 }
 
 /**

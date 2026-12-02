@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dream_label">Фоторамка Family Archive</string>
+
+    <string name="error_forbidden">Недоступно на этом телевизоре</string>
+    <string name="error_server">Ошибка сервера (HTTP %1$d)</string>
+    <string name="error_offline">Нет соединения с сервером</string>
+    <string name="error_invalid_address">Неверный адрес сервера</string>
+    <string name="retry">Повторить</string>
+    <string name="loading">Загрузка…</string>
+
+    <string name="nav_folders">Папки</string>
+    <string name="nav_recent">Недавние</string>
+    <string name="nav_photo_frame">Фоторамка</string>
+    <string name="guest_badge">Гость</string>
+
+    <string name="language_chip">Язык: %1$s</string>
+    <string name="language_title">Язык</string>
+    <string name="language_system">Системный</string>
+
+    <string name="crumb_home">Главная</string>
+    <string name="browse_slideshow">▶ Слайд-шоу</string>
+    <string name="browse_empty">Здесь нет фото и видео</string>
+    <string name="recent_empty">Пока нет фото и видео</string>
+    <string name="tile_video">Видео</string>
+
+    <string name="frame_empty">В архиве пока нет фотографий</string>
+    <string name="frame_not_connected">Откройте Family Archive, чтобы подключить этот телевизор</string>
+
+    <string name="pairing_requesting">Запрашиваем код…</string>
+    <string name="pairing_connected">Подключено</string>
+    <string name="pairing_server_address">Адрес сервера</string>
+    <string name="pairing_get_code">Получить код</string>
+    <string name="pairing_code_renewed">Срок действия кода истёк — вот новый</string>
+    <string name="pairing_instructions">Откройте «Устройства» на сайте и введите этот код</string>
+    <string name="pairing_expires_in">Код действует ещё %1$s</string>
+    <string name="pairing_expired">Срок действия кода истёк — нажмите OK, чтобы получить новый</string>
+    <string name="pairing_new_code">Получить новый код</string>
+
+    <string name="viewer_ok_to_play">▶  OK — воспроизвести</string>
+    <string name="viewer_hint">◀ ▶ листать  ·  OK сведения  ·  ▼ слайд-шоу</string>
+    <string name="viewer_cannot_show">Не удаётся показать этот файл</string>
+    <string name="slideshow_empty">Здесь нет фотографий</string>
+    <string name="slideshow_paused">Пауза  ·  ◀ ▶ листать  ·  OK продолжить</string>
+    <string name="player_resume">Продолжаем с %1$s</string>
+    <string name="video_unsupported">Этот формат видео не поддерживается на этом телевизоре</string>
+    <string name="video_failed">Не удаётся воспроизвести это видео</string>
+    <string-array name="size_units">
+        <item>Б</item>
+        <item>КБ</item>
+        <item>МБ</item>
+        <item>ГБ</item>
+    </string-array>
+
+    <string name="update_available_title">Доступно обновление</string>
+    <string name="update_available_message">Доступна новая версия Family Archive (%1$d).</string>
+    <string name="update_accept">Обновить</string>
+    <string name="update_later">Позже</string>
+    <string name="update_downloading_title">Загрузка обновления</string>
+    <string name="update_percent">%1$d %%</string>
+    <string name="update_cancel">Отмена</string>
+    <string name="update_ready_title">Обновление готово</string>
+    <string name="update_no_installer">Этот телевизор не может открыть установщик. Установите приложение с USB-накопителя.</string>
+    <string name="update_needs_permission">Разрешите Family Archive устанавливать приложения («Неизвестные источники»), вернитесь и нажмите «Установить».</string>
+    <string name="update_downloaded">Версия %1$d загружена.</string>
+    <string name="update_install">Установить</string>
+    <string name="update_failed_title">Не удалось обновить</string>
+    <string name="update_not_this_app">Загруженный файл не является обновлением этого приложения</string>
+    <string name="update_download_failed">Ошибка загрузки: %1$s</string>
+    <string name="update_close">Закрыть</string>
+</resources>

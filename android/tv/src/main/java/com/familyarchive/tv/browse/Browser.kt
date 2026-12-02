@@ -3,7 +3,7 @@ package com.familyarchive.tv.browse
 import com.familyarchive.core.api.ArchiveApi
 import com.familyarchive.core.api.FolderDto
 import com.familyarchive.core.api.FolderListingDto
-import com.familyarchive.tv.net.errorMessage
+import com.familyarchive.tv.net.requestError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,7 +34,7 @@ class Browser(private val api: ArchiveApi, private val root: suspend () -> Crumb
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            updateIfStill(emptyList()) { it.copy(loading = false, error = errorMessage(e)) }
+            updateIfStill(emptyList()) { it.copy(loading = false, error = requestError(e)) }
             return
         }
         load(listOf(rootCrumb), focusKey = null)
@@ -89,7 +89,7 @@ class Browser(private val api: ArchiveApi, private val root: suspend () -> Crumb
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            updateIfStill(path) { it.copy(loading = false, error = errorMessage(e)) }
+            updateIfStill(path) { it.copy(loading = false, error = requestError(e)) }
         }
     }
 

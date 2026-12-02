@@ -33,6 +33,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import com.familyarchive.core.api.FileDto
 import com.familyarchive.core.api.FolderDto
+import com.familyarchive.tv.R
 
 private const val COLUMNS = 5
 
@@ -153,7 +155,7 @@ private fun MediaTile(file: FileDto, baseUrl: String) {
         if (file.isVideo()) {
             Image(
                 Icons.Filled.PlayArrow,
-                contentDescription = "Video",
+                contentDescription = stringResource(R.string.tile_video),
                 colorFilter = ColorFilter.tint(Color.White),
                 modifier = Modifier
                     .align(Alignment.Center)

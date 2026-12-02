@@ -28,12 +28,15 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import com.familyarchive.core.api.FileDto
+import com.familyarchive.tv.R
 import com.familyarchive.tv.browse.isImage
 import com.familyarchive.tv.browse.posterUrl
 
@@ -102,7 +105,7 @@ private fun VideoPoster(file: FileDto, baseUrl: String) {
             modifier = Modifier.fillMaxSize(),
         )
         Text(
-            "▶  OK to play",
+            stringResource(R.string.viewer_ok_to_play),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier
                 .align(Alignment.Center)
@@ -124,11 +127,11 @@ private fun InfoBar(state: ViewerState, modifier: Modifier) {
     ) {
         Text(file.name, style = MaterialTheme.typography.titleLarge)
         Text(
-            listOf(formatDate(file.createdAt), formatSize(file.sizeBytes), state.positionLabel)
+            listOf(formatDate(file.createdAt), formatSize(file.sizeBytes, units = stringArrayResource(R.array.size_units).asList()), state.positionLabel)
                 .filter { it.isNotEmpty() }
                 .joinToString("  ·  "),
             style = MaterialTheme.typography.bodyLarge,
         )
-        Text("◀ ▶ browse  ·  OK info  ·  ▼ slideshow", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.viewer_hint), style = MaterialTheme.typography.bodyMedium)
     }
 }

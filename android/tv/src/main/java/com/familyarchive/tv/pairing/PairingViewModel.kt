@@ -2,7 +2,7 @@ package com.familyarchive.tv.pairing
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.familyarchive.tv.net.errorMessage
+import com.familyarchive.tv.net.requestError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +31,7 @@ class PairingViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.value = PairingState.Failed(errorMessage(e))
+                _state.value = PairingState.Failed(requestError(e))
             }
         }
     }

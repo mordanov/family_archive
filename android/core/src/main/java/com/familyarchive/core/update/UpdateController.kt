@@ -23,7 +23,15 @@ sealed interface UpdateState {
      * [needsPermission]: the system first has to allow this app to install updates.
      */
     data class Ready(val update: AppUpdate, val autoInstall: Boolean = true, val needsPermission: Boolean = false) : UpdateState
-    data class Failed(val update: AppUpdate, val message: String) : UpdateState
+    /** [detail]: the download error, for [UpdateFailure.DOWNLOAD]. */
+    data class Failed(val update: AppUpdate, val reason: UpdateFailure, val detail: String? = null) : UpdateState
+}
+
+enum class UpdateFailure {
+    DOWNLOAD,
+
+    /** The file is not a newer build of this app (wrong package or version). */
+    NOT_THIS_APP,
 }
 
 /** What the screen has to do next to install a [UpdateState.Ready] update. */
@@ -90,9 +98,9 @@ class UpdateController(
             _state.value = result.fold(
                 onSuccess = { ok ->
                     if (ok) UpdateState.Ready(update)
-                    else UpdateState.Failed(update, "The downloaded file is not an update of this app")
+                    else UpdateState.Failed(update, UpdateFailure.NOT_THIS_APP)
                 },
-                onFailure = { UpdateState.Failed(update, "Download failed: ${it.message ?: it.javaClass.simpleName}") },
+                onFailure = { UpdateState.Failed(update, UpdateFailure.DOWNLOAD, it.message ?: it.javaClass.simpleName) },
             )
         }
     }

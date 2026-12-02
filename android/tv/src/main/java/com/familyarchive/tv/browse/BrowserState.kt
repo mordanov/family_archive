@@ -2,6 +2,7 @@ package com.familyarchive.tv.browse
 
 import com.familyarchive.core.api.FileDto
 import com.familyarchive.core.api.FolderDto
+import com.familyarchive.tv.net.RequestError
 
 /** One breadcrumb = one level of the navigation stack. */
 data class Crumb(val id: Long, val name: String)
@@ -17,7 +18,7 @@ data class BrowserState(
     val media: List<FileDto> = emptyList(),
     val nextCursor: String? = null,
     val loading: Boolean = false,
-    val error: String? = null,
+    val error: RequestError? = null,
     val focusKey: String? = null,
 ) {
     val current: Crumb get() = path.last()

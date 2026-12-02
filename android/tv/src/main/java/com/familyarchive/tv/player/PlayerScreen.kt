@@ -29,6 +29,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -39,7 +40,9 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.familyarchive.core.api.FileDto
+import com.familyarchive.tv.R
 import com.familyarchive.tv.TvGraph
+import com.familyarchive.tv.ui.text
 import com.familyarchive.tv.viewer.CenteredMessage
 import com.familyarchive.tv.viewer.StreamUrls
 import com.familyarchive.tv.viewer.formatDuration
@@ -62,10 +65,11 @@ fun PlayerScreen(graph: TvGraph, file: FileDto, streamUrls: StreamUrls, onClose:
     DisposableEffect(session) { onDispose { session.release() } }
     BackHandler { onClose() }
 
-    var toast by remember(file.id) { mutableStateOf<String?>(null) }
+    // The resume position while its toast is shown.
+    var toast by remember(file.id) { mutableStateOf<Long?>(null) }
     LaunchedEffect(session) {
         val resumeAt = session.start() ?: return@LaunchedEffect
-        toast = "Starting from ${formatDuration(resumeAt)}"
+        toast = resumeAt
         delay(RESUME_TOAST_MS)
         toast = null
     }
@@ -120,12 +124,12 @@ fun PlayerScreen(graph: TvGraph, file: FileDto, streamUrls: StreamUrls, onClose:
         )
         val error = session.error
         if (error != null) {
-            Box(Modifier.fillMaxSize().background(Color.Black)) { CenteredMessage(error) }
+            Box(Modifier.fillMaxSize().background(Color.Black)) { CenteredMessage(error.text()) }
         }
-        val message = toast
-        if (message != null && error == null) {
+        val resumedAt = toast
+        if (resumedAt != null && error == null) {
             Text(
-                message,
+                stringResource(R.string.player_resume, formatDuration(resumedAt)),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier
                     .align(Alignment.TopStart)

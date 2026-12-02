@@ -13,6 +13,14 @@ object UploadStatus {
     const val FAILED = "FAILED"
 }
 
+/** Stored [UploadItem.error] codes the UI shows localized; other errors ("HTTP 500", exception text) are shown as-is. */
+object UploadError {
+    const val TOO_LARGE = "too large"
+    const val SOURCE_CHANGED = "source changed"
+    const val SOURCE_MISSING = "source missing"
+    const val NETWORK = "network error"
+}
+
 object UploadSource {
     const val AUTO = "AUTO"
     const val SHARE = "SHARE"

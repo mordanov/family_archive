@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.media3.common.PlaybackException
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
+import com.familyarchive.tv.net.RequestError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -18,22 +19,22 @@ class PlayerErrorsTest {
         val code = PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
 
         assertEquals(PlayerFailure.RefreshUrl, classifyPlayerError(code, 403, urlRefreshed = false))
-        assertEquals(PlayerFailure.Fatal(MSG_VIDEO_FAILED), classifyPlayerError(code, 403, urlRefreshed = true))
-        assertEquals(PlayerFailure.Fatal(MSG_VIDEO_FAILED), classifyPlayerError(code, 404, urlRefreshed = false))
+        assertEquals(PlayerFailure.Fatal(VideoError.Failed), classifyPlayerError(code, 403, urlRefreshed = true))
+        assertEquals(PlayerFailure.Fatal(VideoError.Failed), classifyPlayerError(code, 404, urlRefreshed = false))
     }
 
     @Test
     fun decoderAndNetworkErrorsGetTheirOwnMessages() {
         assertEquals(
-            PlayerFailure.Fatal(MSG_VIDEO_UNSUPPORTED),
+            PlayerFailure.Fatal(VideoError.Unsupported),
             classifyPlayerError(PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES, null, false),
         )
         assertEquals(
-            PlayerFailure.Fatal(MSG_VIDEO_UNSUPPORTED),
+            PlayerFailure.Fatal(VideoError.Unsupported),
             classifyPlayerError(PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED, null, false),
         )
         assertEquals(
-            PlayerFailure.Fatal("No connection to the server"),
+            PlayerFailure.Fatal(VideoError.Request(RequestError.Offline)),
             classifyPlayerError(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, null, false),
         )
     }

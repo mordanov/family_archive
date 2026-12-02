@@ -67,6 +67,10 @@ is newer, they offer "Update", download the APK and open the system installer. T
 to allow "Install unknown apps" for Family Archive. Builds without self-update (before it existed) must be
 updated by hand once.
 
+**Language.** Both apps are translated into English and Russian and follow the device language by default.
+The language can be switched in the app (System / English / Русский): on the phone on the sign-in and home
+screens, on the TV via the "Language" chip in the top bar and on the pairing screen. The choice is kept per app.
+
 The app signs in with username/password and receives a revocable device token
 (`POST /api/v1/auth/device-tokens`); all further requests use `Authorization: Bearer`.
 

@@ -26,18 +26,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familyarchive.uploader.AppGraph
+import com.familyarchive.uploader.R
 import com.familyarchive.uploader.media.hasFullMediaAccess
+import com.familyarchive.uploader.queue.UploadError
 import com.familyarchive.uploader.queue.UploadItem
 import com.familyarchive.uploader.queue.UploadStatus
 import kotlinx.coroutines.launch
-
-private const val FULL_ACCESS_NEEDED =
-    "Auto-upload needs access to all photos and videos. Choose \"Allow all\" when asked (or in app settings)."
 
 private fun autoUploadPermissions(): Array<String> =
     if (Build.VERSION.SDK_INT >= 34) {
@@ -59,7 +59,7 @@ private fun autoUploadPermissions(): Array<String> =
 @Composable
 fun HomeScreen(
     graph: AppGraph,
-    shareNotice: String?,
+    shareNotReady: Boolean,
     onPickFolder: () -> Unit,
     onPickShareFolder: () -> Unit,
     onPickAlbums: () -> Unit,
@@ -69,7 +69,7 @@ fun HomeScreen(
     var auto by remember { mutableStateOf(settings.autoUploadEnabled) }
     var mobile by remember { mutableStateOf(settings.allowMobileData) }
     var albumFolders by remember { mutableStateOf(settings.keepAlbumFolders) }
-    var message by remember { mutableStateOf<String?>(null) }
+    var fullAccessNeeded by remember { mutableStateOf(false) }
     // Re-read each time we come back from a picker (this composable leaves the composition meanwhile).
     val folder = remember { settings.destinationFolder }
     val shareFolder = remember { settings.shareFolder }
@@ -89,16 +89,16 @@ fun HomeScreen(
         if (fullAccess) {
             settings.autoUploadEnabled = true
             auto = true
-            message = null
+            fullAccessNeeded = false
             graph.applySettings()
         } else if (!auto) {
-            message = FULL_ACCESS_NEEDED
+            fullAccessNeeded = true
         }
     }
 
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Family Archive", style = MaterialTheme.typography.headlineSmall)
-        SettingRow("Auto-upload new photos and videos", auto) { on ->
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
+        SettingRow(stringResource(R.string.auto_upload), auto) { on ->
             if (on) {
                 askPermissions.launch(autoUploadPermissions())
             } else {
@@ -107,30 +107,41 @@ fun HomeScreen(
                 graph.applySettings()
             }
         }
-        SettingRow("Use mobile data", mobile) { on ->
+        SettingRow(stringResource(R.string.use_mobile_data), mobile) { on ->
             settings.allowMobileData = on
             mobile = on
             graph.applySettings(restartUploads = true)
         }
-        Text("Auto-upload folder: ${folder?.label ?: "not chosen"}")
-        OutlinedButton(onClick = onPickFolder) { Text("Choose folder") }
-        Text("Albums: " + if (albums.isEmpty()) "none" else albums.joinToString(", "))
-        OutlinedButton(onClick = onPickAlbums) { Text("Choose albums") }
-        SettingRow("Keep album folders (${folder?.label ?: "Folder"}/${albums.firstOrNull() ?: "Camera"})", albumFolders) { on ->
+        Text(stringResource(R.string.auto_upload_folder, folder?.label ?: stringResource(R.string.not_chosen)))
+        OutlinedButton(onClick = onPickFolder) { Text(stringResource(R.string.choose_folder)) }
+        Text(stringResource(R.string.albums_list, if (albums.isEmpty()) stringResource(R.string.albums_none) else albums.joinToString(", ")))
+        OutlinedButton(onClick = onPickAlbums) { Text(stringResource(R.string.choose_albums)) }
+        SettingRow(
+            stringResource(
+                R.string.keep_album_folders,
+                folder?.label ?: stringResource(R.string.keep_album_folders_folder),
+                albums.firstOrNull() ?: stringResource(R.string.keep_album_folders_album),
+            ),
+            albumFolders,
+        ) { on ->
             settings.keepAlbumFolders = on
             albumFolders = on
         }
         if (auto && !fullAccess) {
-            Text(FULL_ACCESS_NEEDED, color = MaterialTheme.colorScheme.error)
-            OutlinedButton(onClick = { askPermissions.launch(autoUploadPermissions()) }) { Text("Allow access") }
+            Text(stringResource(R.string.full_access_needed), color = MaterialTheme.colorScheme.error)
+            OutlinedButton(onClick = { askPermissions.launch(autoUploadPermissions()) }) {
+                Text(stringResource(R.string.allow_access))
+            }
         }
-        if (auto && folder == null) Text("Choose a folder to start uploading.", color = MaterialTheme.colorScheme.error)
-        if (auto && albums.isEmpty()) Text("Choose at least one album.", color = MaterialTheme.colorScheme.error)
-        message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (auto && folder == null) Text(stringResource(R.string.choose_folder_to_start), color = MaterialTheme.colorScheme.error)
+        if (auto && albums.isEmpty()) Text(stringResource(R.string.choose_at_least_one_album), color = MaterialTheme.colorScheme.error)
+        if (fullAccessNeeded) Text(stringResource(R.string.full_access_needed), color = MaterialTheme.colorScheme.error)
         HorizontalDivider()
-        Text("Folder for Share: ${shareFolder?.label ?: "not chosen"}")
-        OutlinedButton(onClick = onPickShareFolder) { Text("Choose folder for Share") }
-        shareNotice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Text(stringResource(R.string.share_folder, shareFolder?.label ?: stringResource(R.string.not_chosen)))
+        OutlinedButton(onClick = onPickShareFolder) { Text(stringResource(R.string.choose_share_folder)) }
+        if (shareNotReady) Text(stringResource(R.string.share_not_ready), color = MaterialTheme.colorScheme.error)
+        HorizontalDivider()
+        LanguagePicker()
         HorizontalDivider()
         LazyColumn {
             items(recent, key = { it.id }) { item -> RecentRow(item) { scope.launch { graph.retry(item) } } }
@@ -151,8 +162,29 @@ private fun RecentRow(item: UploadItem, onRetry: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(item.status + (item.error?.let { " — $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
+            val status = stringResource(statusLabel(item.status))
+            Text(
+                item.error?.let { stringResource(R.string.status_with_error, status, errorLabel(it)) } ?: status,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
-        if (item.status == UploadStatus.FAILED) TextButton(onClick = onRetry) { Text("Retry") }
+        if (item.status == UploadStatus.FAILED) TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
     }
+}
+
+private fun statusLabel(status: String): Int = when (status) {
+    UploadStatus.PENDING -> R.string.status_pending
+    UploadStatus.UPLOADING -> R.string.status_uploading
+    UploadStatus.DONE -> R.string.status_done
+    UploadStatus.SKIPPED -> R.string.status_skipped
+    else -> R.string.status_failed
+}
+
+@Composable
+private fun errorLabel(error: String): String = when (error) {
+    UploadError.TOO_LARGE -> stringResource(R.string.error_too_large)
+    UploadError.SOURCE_CHANGED -> stringResource(R.string.error_source_changed)
+    UploadError.SOURCE_MISSING -> stringResource(R.string.error_source_missing)
+    UploadError.NETWORK -> stringResource(R.string.error_network)
+    else -> error
 }

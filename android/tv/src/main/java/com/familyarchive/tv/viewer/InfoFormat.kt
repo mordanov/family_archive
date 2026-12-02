@@ -6,23 +6,22 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
 
-fun formatSize(bytes: Long): String {
+/** [units] = the localized names of B, KB, MB and GB (`R.array.size_units`); the number follows [locale]. */
+fun formatSize(bytes: Long, locale: Locale = Locale.getDefault(), units: List<String> = listOf("B", "KB", "MB", "GB")): String {
     val kb = 1024.0
     return when {
-        bytes < kb -> "$bytes B"
-        bytes < kb * kb -> "%.1f KB".format(Locale.US, bytes / kb)
-        bytes < kb * kb * kb -> "%.1f MB".format(Locale.US, bytes / (kb * kb))
-        else -> "%.1f GB".format(Locale.US, bytes / (kb * kb * kb))
+        bytes < kb -> "$bytes ${units[0]}"
+        bytes < kb * kb -> "%.1f %s".format(locale, bytes / kb, units[1])
+        bytes < kb * kb * kb -> "%.1f %s".format(locale, bytes / (kb * kb), units[2])
+        else -> "%.1f %s".format(locale, bytes / (kb * kb * kb), units[3])
     }
 }
 
-private val DATE = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH)
-
-/** ISO-8601 timestamp from the API → "2 Jan 2026, 03:04" in [zone]; "" when missing or unparsable. */
-fun formatDate(iso: String?, zone: ZoneId = ZoneId.systemDefault()): String {
+/** ISO-8601 timestamp from the API → "2 Jan 2026, 03:04" in [zone] and [locale]; "" when missing or unparsable. */
+fun formatDate(iso: String?, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String {
     if (iso == null) return ""
     return try {
-        DATE.format(OffsetDateTime.parse(iso).atZoneSameInstant(zone))
+        DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", locale).format(OffsetDateTime.parse(iso).atZoneSameInstant(zone))
     } catch (e: DateTimeParseException) {
         ""
     }

@@ -29,6 +29,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -40,7 +41,11 @@ import androidx.tv.material3.Button
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.familyarchive.tv.R
 import com.familyarchive.tv.ui.ErrorPanel
+import com.familyarchive.tv.ui.LanguageChip
+import com.familyarchive.tv.ui.text
+import com.familyarchive.tv.viewer.formatDuration
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
@@ -56,13 +61,15 @@ fun PairingScreen(vm: PairingViewModel) {
         onStopOrDispose { vm.pause() }
     }
     Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.Center) {
+        // Not focused initially (each state focuses its own button); reached with ▲ from the form.
+        LanguageChip(Modifier.align(Alignment.TopEnd))
         when (val s = state) {
             is PairingState.EnterServer -> ServerForm(s.serverUrl, onSubmit = vm::start)
-            PairingState.Requesting -> Text("Requesting a code…", style = MaterialTheme.typography.headlineSmall)
+            PairingState.Requesting -> Text(stringResource(R.string.pairing_requesting), style = MaterialTheme.typography.headlineSmall)
             is PairingState.ShowCode -> CodePanel(s)
             PairingState.CodeExpired -> ExpiredPanel(onNewCode = vm::retry)
-            is PairingState.Failed -> ErrorPanel(s.message, onRetry = vm::retry)
-            PairingState.Paired -> Text("Connected", style = MaterialTheme.typography.headlineSmall)
+            is PairingState.Failed -> ErrorPanel(s.error.text(), onRetry = vm::retry)
+            PairingState.Paired -> Text(stringResource(R.string.pairing_connected), style = MaterialTheme.typography.headlineSmall)
         }
     }
 }
@@ -77,8 +84,8 @@ private fun ServerForm(initial: String, onSubmit: (String) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Text("Family Archive", style = MaterialTheme.typography.displaySmall)
-        Text("Server address", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
+        Text(stringResource(R.string.pairing_server_address), style = MaterialTheme.typography.titleMedium)
         BasicTextField(
             value = url,
             onValueChange = { url = it },
@@ -94,7 +101,7 @@ private fun ServerForm(initial: String, onSubmit: (String) -> Unit) {
                 .border(2.dp, if (fieldFocused) colors.primary else Color.Transparent, RoundedCornerShape(8.dp))
                 .padding(16.dp),
         )
-        Button(onClick = { onSubmit(url) }, modifier = Modifier.focusRequester(buttonFocus)) { Text("Get a code") }
+        Button(onClick = { onSubmit(url) }, modifier = Modifier.focusRequester(buttonFocus)) { Text(stringResource(R.string.pairing_get_code)) }
     }
     // Focus the button, not the field: one OK press pairs with the prefilled address.
     LaunchedEffect(Unit) { buttonFocus.requestFocus() }
@@ -102,6 +109,7 @@ private fun ServerForm(initial: String, onSubmit: (String) -> Unit) {
 
 @Composable
 private fun CodePanel(s: PairingState.ShowCode) {
+    @Suppress("ProduceStateDoesNotAssignValue") // false positive: `value` is assigned below
     val secondsLeft by produceState(secondsUntil(s.expiresAt), s.expiresAt) {
         while (true) {
             value = secondsUntil(s.expiresAt)
@@ -112,10 +120,10 @@ private fun CodePanel(s: PairingState.ShowCode) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        if (s.renewed) Text("Code expired — here is a new one", style = MaterialTheme.typography.titleMedium)
-        Text("Open Devices on the website and enter this code", style = MaterialTheme.typography.headlineSmall)
+        if (s.renewed) Text(stringResource(R.string.pairing_code_renewed), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.pairing_instructions), style = MaterialTheme.typography.headlineSmall)
         Text(s.code, fontSize = 120.sp, fontWeight = FontWeight.Bold, letterSpacing = 16.sp)
-        Text("Expires in %d:%02d".format(secondsLeft / 60, secondsLeft % 60), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.pairing_expires_in, formatDuration(secondsLeft * 1000)), style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -126,8 +134,8 @@ private fun ExpiredPanel(onNewCode: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Text("Code expired — press OK for a new code", style = MaterialTheme.typography.headlineSmall)
-        Button(onClick = onNewCode, modifier = Modifier.focusRequester(focus)) { Text("Get a new code") }
+        Text(stringResource(R.string.pairing_expired), style = MaterialTheme.typography.headlineSmall)
+        Button(onClick = onNewCode, modifier = Modifier.focusRequester(focus)) { Text(stringResource(R.string.pairing_new_code)) }
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
 }

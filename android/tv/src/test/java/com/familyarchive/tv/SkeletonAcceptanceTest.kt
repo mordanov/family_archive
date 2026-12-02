@@ -9,6 +9,7 @@ import com.familyarchive.tv.auth.Session
 import com.familyarchive.tv.auth.SessionManager
 import com.familyarchive.tv.browse.Browser
 import com.familyarchive.tv.browse.Crumb
+import com.familyarchive.tv.net.RequestError
 import com.familyarchive.tv.net.tvHttpClient
 import com.familyarchive.tv.pairing.PairingFlow
 import com.familyarchive.tv.pairing.PairingState
@@ -111,7 +112,7 @@ class SkeletonAcceptanceTest {
         assertFalse(wentUp)
         assertTrue(session.profiles.current.value!!.isGuest)
         // A 403 is a refusal, not a revoked token: the TV stays paired.
-        assertEquals("Not allowed on this TV", browser.state.value.error)
+        assertEquals(RequestError.Forbidden, browser.state.value.error)
         assertTrue(sessions.state.value is AuthState.SignedIn)
         assertEquals("guest-token", tokens.token)
 
