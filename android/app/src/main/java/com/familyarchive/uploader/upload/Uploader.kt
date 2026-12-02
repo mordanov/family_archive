@@ -4,6 +4,7 @@ import com.familyarchive.core.api.ArchiveApi
 import com.familyarchive.core.api.ON_CONFLICT_RENAME
 import com.familyarchive.core.api.UploadCreateDto
 import com.familyarchive.core.api.UploadDto
+import com.familyarchive.core.api.UploadInitDto
 import com.familyarchive.uploader.queue.UploadItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -23,7 +24,13 @@ sealed interface UploadOutcome {
 
 private val OCTET = "application/octet-stream".toMediaType()
 
-class Uploader(private val api: ArchiveApi, private val streams: StreamOpener) {
+class Uploader(
+    private val api: ArchiveApi,
+    /** Read per item, so switching it also applies to files already waiting. */
+    private val keepAlbumFolders: () -> Boolean = { false },
+    private val streams: StreamOpener,
+) {
+    private val albumFolders = AlbumFolders(api)
 
     /**
      * Uploads [item]; resumes `item.uploadId` when the server still has it. [onStarted] is called with the id
@@ -38,11 +45,7 @@ class Uploader(private val api: ArchiveApi, private val streams: StreamOpener) {
         restartOnFinished: Boolean,
     ): UploadOutcome {
         val up = item.uploadId?.let { resumable(it) } ?: run {
-            val init = try {
-                api.initUpload(UploadCreateDto(item.folderId, item.name, item.size, item.mime, ON_CONFLICT_RENAME))
-            } catch (e: HttpException) {
-                if (e.code() == 404) throw FolderMissingException() else throw e
-            }
+            val init = initUpload(item)
             if (init.action == "skipped") return UploadOutcome.Skipped(requireNotNull(init.file).id)
             requireNotNull(init.upload) { "init returned no upload" }.also { onStarted(it.id) }
         }
@@ -75,6 +78,25 @@ class Uploader(private val api: ArchiveApi, private val streams: StreamOpener) {
             throw e
         }
         return UploadOutcome.Done(completed.file.id)
+    }
+
+    private suspend fun initUpload(item: UploadItem): UploadInitDto {
+        val album = item.album?.takeIf { keepAlbumFolders() }?.let(::albumFolderName)
+            ?: return initUpload(item, item.folderId)
+        val target = albumFolders.resolve(item.folderId, album)
+        return try {
+            initUpload(item, target)
+        } catch (e: FolderMissingException) {
+            // The album folder was deleted on the server since it was looked up: find or create it again.
+            albumFolders.forget(item.folderId, album)
+            initUpload(item, albumFolders.resolve(item.folderId, album))
+        }
+    }
+
+    private suspend fun initUpload(item: UploadItem, folderId: Long): UploadInitDto = try {
+        api.initUpload(UploadCreateDto(folderId, item.name, item.size, item.mime, ON_CONFLICT_RENAME))
+    } catch (e: HttpException) {
+        if (e.code() == 404) throw FolderMissingException() else throw e
     }
 
     private suspend fun finished(uploadId: String): Boolean = try {

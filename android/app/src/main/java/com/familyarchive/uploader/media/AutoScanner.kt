@@ -22,7 +22,7 @@ class AutoScanner(
                 val id = queue.enqueue(
                     UploadItem(
                         mediaId = row.id, uri = row.uri, name = row.name, size = row.size, mime = row.mime,
-                        source = UploadSource.AUTO, folderId = folder.id,
+                        source = UploadSource.AUTO, folderId = folder.id, album = album.name,
                     ),
                 )
                 if (id != -1L) added++

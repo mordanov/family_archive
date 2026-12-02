@@ -76,6 +76,9 @@ Uploads run in the background over Wi-Fi (or mobile data if allowed), resume aft
 never overwrite: a different file with the same name is stored as `name (2).jpg`, the same name and size
 is skipped. If the folder is deleted in the archive, auto-upload pauses until another folder is chosen;
 if the device token is revoked, the app asks to sign in again.
+With "Keep album folders" on, each album goes into its own subfolder of the chosen folder (album
+Screenshots + folder Backups → `Backups/Screenshots`), found by name or created on the first upload; this
+also applies to files still waiting. Share uploads always go straight into the Share folder.
 
 **Share.** Choose "Folder for Share" in the app once; then "Share → Family Archive" from any app (gallery,
 files, messengers) uploads the selected files — any type, one or many — straight into that folder, also over

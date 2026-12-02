@@ -62,6 +62,7 @@ class AutoScannerTest {
         assertEquals("IMG_2.jpg", item.name)
         assertEquals(12L, item.size)
         assertEquals(5L, item.folderId)
+        assertEquals("Camera", item.album)
         assertEquals(1_100L, settings.albums().single().scannedUpToSec)
     }
 

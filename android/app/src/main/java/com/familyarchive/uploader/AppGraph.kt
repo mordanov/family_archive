@@ -40,7 +40,9 @@ import java.io.File
 import java.io.FileNotFoundException
 
 class AppGraph(private val context: Context) {
-    private val db = Room.databaseBuilder(context, AppDatabase::class.java, "uploader.db").build()
+    private val db = Room.databaseBuilder(context, AppDatabase::class.java, "uploader.db")
+        .addMigrations(AppDatabase.MIGRATION_1_2)
+        .build()
     val queue: UploadQueue = db.uploadQueue()
     val tokenStore: TokenStore = EncryptedTokenStore(context)
     val auth = AuthRepository(tokenStore) { base -> ApiFactory.create(base) { null } }
@@ -67,7 +69,7 @@ class AppGraph(private val context: Context) {
 
     fun uploader(): Uploader? {
         val api = api() ?: return null
-        return Uploader(api) { uri ->
+        return Uploader(api, { settings.keepAlbumFolders }) { uri ->
             context.contentResolver.openInputStream(Uri.parse(uri)) ?: throw FileNotFoundException(uri)
         }
     }

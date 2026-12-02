@@ -22,6 +22,9 @@ interface SettingsStore {
     var allowMobileData: Boolean
     var destinationFolder: FolderRef?
 
+    /** Auto-upload puts each album's files into a subfolder named after it (`Backups/Screenshots`). */
+    var keepAlbumFolders: Boolean
+
     /** Where files sent via Android "Share" go; null until chosen. */
     var shareFolder: FolderRef?
 
@@ -49,6 +52,10 @@ class PrefsSettingsStore(
     override var allowMobileData: Boolean
         get() = prefs.getBoolean(KEY_MOBILE, false)
         set(value) = prefs.edit().putBoolean(KEY_MOBILE, value).apply()
+
+    override var keepAlbumFolders: Boolean
+        get() = prefs.getBoolean(KEY_ALBUM_FOLDERS, false)
+        set(value) = prefs.edit().putBoolean(KEY_ALBUM_FOLDERS, value).apply()
 
     override var destinationFolder: FolderRef?
         get() = folder(KEY_FOLDER)
@@ -90,6 +97,7 @@ class PrefsSettingsStore(
         const val KEY_AUTO = "auto_upload_enabled"
         const val KEY_MOBILE = "allow_mobile_data"
         const val KEY_FOLDER = "destination_folder"
+        const val KEY_ALBUM_FOLDERS = "keep_album_folders"
         const val KEY_SHARE_FOLDER = "share_folder"
         const val KEY_ALBUMS = "albums"
     }

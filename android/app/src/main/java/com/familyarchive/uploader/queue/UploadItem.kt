@@ -28,6 +28,8 @@ data class UploadItem(
     val mime: String,
     val source: String,
     @ColumnInfo(name = "folder_id") val folderId: Long,
+    /** Phone album an AUTO item came from; with "keep album folders" it goes into `folder/album`. */
+    val album: String? = null,
     val status: String = UploadStatus.PENDING,
     @ColumnInfo(name = "upload_id") val uploadId: String? = null,
     val attempts: Int = 0,

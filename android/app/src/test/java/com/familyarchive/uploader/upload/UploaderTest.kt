@@ -40,10 +40,10 @@ class UploaderTest {
 
     private fun json(body: String) = MockResponse().setHeader("Content-Type", "application/json").setBody(body)
 
-    private fun item(content: String = "0123456789", uploadId: String? = null, size: Long = 10): UploadItem {
+    private fun item(content: String = "0123456789", uploadId: String? = null, size: Long = 10, album: String? = null): UploadItem {
         val file = File.createTempFile("upl", ".bin").apply { deleteOnExit(); writeText(content) }
         return UploadItem(uri = file.toURI().toString(), name = "a.bin", size = size, mime = "application/octet-stream",
-            source = UploadSource.AUTO, folderId = 1, uploadId = uploadId)
+            source = UploadSource.AUTO, folderId = 1, uploadId = uploadId, album = album)
     }
 
     @Test
@@ -149,5 +149,81 @@ class UploaderTest {
             // expected
         }
         assertEquals(3, server.requestCount) // init + parts 1, 2; part 3 never sent
+    }
+
+    private val albumUploader = Uploader(ApiFactory.create(server.url("/api/v1/").toString()) { "t" }, { true }) { uri ->
+        File(URI(uri)).inputStream()
+    }
+
+    private fun listing(vararg folders: Pair<Long, String>) = json(
+        "{\"folders\":[" + folders.joinToString(",") { "{\"id\":${it.first},\"parent_id\":1,\"name\":\"${it.second}\"}" } +
+            "],\"files\":[]}",
+    )
+
+    private fun initFolder(): Long {
+        val init = server.takeRequest()
+        assertEquals("/api/v1/uploads", init.path)
+        return Regex("\"folder_id\":(\\d+)").find(init.body.readUtf8())!!.groupValues[1].toLong()
+    }
+
+    @Test
+    fun albumGoesIntoTheExistingSubfolderLookedUpOnce() = runTest {
+        server.enqueue(listing(8L to "Camera", 9L to "screenshots"))
+        server.enqueue(json(INIT_SKIPPED))
+        server.enqueue(json(INIT_SKIPPED))
+
+        albumUploader.upload(item(album = "Screenshots"))
+        albumUploader.upload(item(album = "Screenshots"))
+
+        assertEquals("/api/v1/folders/1/children", server.takeRequest().path)
+        assertEquals(9L, initFolder())
+        assertEquals(9L, initFolder())
+    }
+
+    @Test
+    fun missingAlbumFolderIsCreated() = runTest {
+        server.enqueue(listing())
+        server.enqueue(json("{\"id\":12,\"parent_id\":1,\"name\":\"Screenshots\"}").setResponseCode(201))
+        server.enqueue(json(INIT_SKIPPED))
+
+        albumUploader.upload(item(album = "Screenshots"))
+
+        server.takeRequest()
+        val create = server.takeRequest()
+        assertEquals("/api/v1/folders", create.path)
+        assertEquals("{\"parent_id\":1,\"name\":\"Screenshots\"}", create.body.readUtf8())
+        assertEquals(12L, initFolder())
+    }
+
+    @Test
+    fun albumFolderDeletedMeanwhileIsCreatedAgain() = runTest {
+        server.enqueue(listing(9L to "Screenshots"))
+        server.enqueue(json(INIT_SKIPPED))
+        server.enqueue(MockResponse().setResponseCode(404))
+        server.enqueue(listing())
+        server.enqueue(json("{\"id\":13,\"parent_id\":1,\"name\":\"Screenshots\"}").setResponseCode(201))
+        server.enqueue(json(INIT_SKIPPED))
+
+        albumUploader.upload(item(album = "Screenshots"))
+        albumUploader.upload(item(album = "Screenshots"))
+
+        server.takeRequest(); assertEquals(9L, initFolder())
+        assertEquals(9L, initFolder())
+        server.takeRequest(); server.takeRequest()
+        assertEquals(13L, initFolder())
+    }
+
+    @Test
+    fun withAlbumFoldersOffTheAlbumIsIgnored() = runTest {
+        server.enqueue(json(INIT_SKIPPED))
+        uploader.upload(item(album = "Screenshots"))
+        assertEquals(1L, initFolder())
+    }
+
+    @Test
+    fun albumNamesAreMadeServerSafe() {
+        assertEquals("a_b_c", albumFolderName(" a/b\\c "))
+        assertEquals(null, albumFolderName(".."))
+        assertEquals(null, albumFolderName("\u0001 "))
     }
 }

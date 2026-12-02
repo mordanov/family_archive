@@ -68,6 +68,7 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     var auto by remember { mutableStateOf(settings.autoUploadEnabled) }
     var mobile by remember { mutableStateOf(settings.allowMobileData) }
+    var albumFolders by remember { mutableStateOf(settings.keepAlbumFolders) }
     var message by remember { mutableStateOf<String?>(null) }
     // Re-read each time we come back from a picker (this composable leaves the composition meanwhile).
     val folder = remember { settings.destinationFolder }
@@ -115,6 +116,10 @@ fun HomeScreen(
         OutlinedButton(onClick = onPickFolder) { Text("Choose folder") }
         Text("Albums: " + if (albums.isEmpty()) "none" else albums.joinToString(", "))
         OutlinedButton(onClick = onPickAlbums) { Text("Choose albums") }
+        SettingRow("Keep album folders (${folder?.label ?: "Folder"}/${albums.firstOrNull() ?: "Camera"})", albumFolders) { on ->
+            settings.keepAlbumFolders = on
+            albumFolders = on
+        }
         if (auto && !fullAccess) {
             Text(FULL_ACCESS_NEEDED, color = MaterialTheme.colorScheme.error)
             OutlinedButton(onClick = { askPermissions.launch(autoUploadPermissions()) }) { Text("Allow access") }
