@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { sharesApi } from '@/api/shares'
-import { formatBytes } from '@/lib/formatters'
+import { formatBytes, formatDateTime } from '@/lib/formatters'
 import { mapErrorToI18n } from '@/i18n/errors'
 import { Download, Lock } from 'lucide-react'
 
@@ -39,7 +39,7 @@ export function SharePage() {
         <p className="text-xs text-ink-muted">
           {t('share.sharedMeta', {
             target: kindLabel,
-            expires: m.expires_at ? new Date(m.expires_at).toLocaleString() : t('common.never'),
+            expires: m.expires_at ? formatDateTime(m.expires_at) : t('common.never'),
           })}
         </p>
       </header>

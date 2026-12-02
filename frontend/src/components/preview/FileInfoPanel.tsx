@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { filesApi } from '@/api/files'
 import type { FileItem } from '@/types/api'
+import { formatDateTime } from '@/lib/formatters'
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -49,7 +50,7 @@ export function FileInfoPanel({ file }: { file: FileItem }) {
     <div className="flex flex-col gap-0.5 p-3">
       <Row label={t('preview.infoSize')} value={formatBytes(file.size_bytes)} />
       <Row label={t('preview.infoType')} value={file.content_type} />
-      <Row label={t('preview.infoCreated')} value={new Date(file.created_at).toLocaleString()} />
+      <Row label={t('preview.infoCreated')} value={formatDateTime(file.created_at)} />
       {meta?.width != null && meta?.height != null && (
         <Row label={t('preview.infoDimensions')} value={`${meta.width} × ${meta.height}`} />
       )}

@@ -47,7 +47,7 @@ export function BulkMoveDialog({ open, selectedCount, initialFolderId, onClose, 
               onClick={() => setCursorId(c.id)}
               className="rounded border border-surface-strong px-2 py-1 hover:bg-surface-muted"
             >
-              {c.name || t('navigation.home')}
+              {idx === 0 || !c.name ? t('navigation.home') : c.name}
               {idx < crumbs.length - 1 ? ' /' : ''}
             </button>
           ))}

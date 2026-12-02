@@ -14,6 +14,8 @@
     "done": "Done",
     "never": "never",
     "moveSelected": "Move selected",
+    "deleteSelected": "Delete selected",
+    "clearSelection": "Clear selection",
     "moveHere": "Move here",
     "selectedMixed": "Selected: files {{files}}, folders {{folders}}",
     "bulkMoveTitleMixed": "Move selected items ({{count}})"

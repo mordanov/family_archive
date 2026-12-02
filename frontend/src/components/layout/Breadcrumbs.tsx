@@ -14,7 +14,7 @@ export function Breadcrumbs({ items }: { items: B[] }) {
             to={`/folder/${b.id}`}
             className={`rounded-md px-1.5 py-0.5 hover:bg-surface-muted ${i === items.length - 1 ? 'text-lg font-semibold tracking-tight text-ink' : ''}`}
           >
-            {b.name || t('navigation.home')}
+            {i === 0 || !b.name ? t('navigation.home') : b.name}
           </Link>
         </span>
       ))}
