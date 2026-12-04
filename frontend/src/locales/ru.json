@@ -21,6 +21,7 @@
     "bulkMoveTitleMixed": "Переместить выбранные элементы ({{count}})"
   },
   "auth": {
+    "appDownloads": "Скачать приложения",
     "login": "Вход",
     "logout": "Выход",
     "username": "Имя пользователя",

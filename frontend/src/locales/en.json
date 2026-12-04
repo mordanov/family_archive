@@ -21,6 +21,7 @@
     "bulkMoveTitleMixed": "Move selected items ({{count}})"
   },
   "auth": {
+    "appDownloads": "Download the apps",
     "login": "Sign in",
     "logout": "Log out",
     "username": "Username",

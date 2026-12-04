@@ -228,6 +228,13 @@ TV:  GET /auth/me                                             → {id, username,
 - `GET /media/recent` (keyset cursor on `created_at DESC, id DESC`) and `GET /media/random` (images only)
   feed the TV's Recent screen and Photo frame.
 
+### 3.6 Public Android installers
+
+The sign-in page sends an unauthenticated `HEAD` request to each existing `/android/*.apk`
+URL. When nginx confirms an APK is available, the page displays its download link and
+generates a QR code for its absolute same-origin URL. No archive API or pairing state is
+involved.
+
 ## 4. Database schema
 
 PostgreSQL 16. All tables in the `archive` database. SQLAlchemy ORM is the

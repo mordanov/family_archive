@@ -56,8 +56,10 @@ cd android
 ./gradlew testDebugUnitTest      # unit tests
 ./gradlew :app:installDebug      # install on a connected phone
 ```
-**Install without a cable:** in the web app tap the phone icon in the top bar — it downloads
-`/android/family-archive-uploader.apk`. CI (`build-deploy.yml`) builds it and the TV APK on every push to
+**Install without a cable:** the sign-in page offers a download link and QR code for each published
+APK, for Android phones and Android TV. No account is needed to download an installer.
+The phone icon in the top bar also downloads `/android/family-archive-uploader.apk`.
+CI (`build-deploy.yml`) builds it and the TV APK on every push to
 `main` (`versionCode` = run number) and bakes both into the frontend image. All builds are signed with the
 committed `android/app/debug.keystore`, so a newer APK installs over the old one.
 
