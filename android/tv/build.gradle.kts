@@ -10,7 +10,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.familyarchive.tv"
+        applicationId = "ru.miveralta.familyarchive.tv"
         minSdk = 28
         targetSdk = 35
         // Same scheme as :app — CI passes the run number so each published APK installs as an update.

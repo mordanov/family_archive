@@ -11,7 +11,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.familyarchive.uploader"
+        applicationId = "ru.miveralta.familyarchive.uploader"
         minSdk = 29
         targetSdk = 35
         // CI passes the run number so each published APK installs as an update.

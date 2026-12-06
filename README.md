@@ -62,6 +62,9 @@ The phone icon in the top bar also downloads `/android/family-archive-uploader.a
 CI (`build-deploy.yml`) builds it and the TV APK on every push to
 `main` (`versionCode` = run number) and bakes both into the frontend image. All builds are signed with the
 committed `android/app/debug.keystore`, so a newer APK installs over the old one.
+The switch to `ru.miveralta.familyarchive.*` is a one-time exception for both phone and TV:
+Android installs the new APK alongside the old `com.familyarchive.*` app. Sign in again on
+the phone or pair the TV again before removing the old app.
 
 **Self-update.** On every start both apps read `/android/version.json` from their server (the phone only
 while signed in; an unpaired TV uses the default server). If the published `version_code`/`tv_version_code`
@@ -122,7 +125,7 @@ Remote:
 Screen saver → "Family Archive photo frame". Some launchers (e.g. Xiaomi PatchWall) hide that menu; set it
 with adb instead, then wait for the screensaver timeout:
 ```bash
-adb shell settings put secure screensaver_components com.familyarchive.tv/.frame.PhotoFrameDream
+adb shell settings put secure screensaver_components ru.miveralta.familyarchive.tv/com.familyarchive.tv.frame.PhotoFrameDream
 adb shell settings put secure screensaver_enabled 1
 ```
 
