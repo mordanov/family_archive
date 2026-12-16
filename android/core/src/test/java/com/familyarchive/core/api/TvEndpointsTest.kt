@@ -27,6 +27,14 @@ class TvEndpointsTest {
         MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody(body)
 
     @Test
+    fun pdfInfoReadsPageCount() = runTest {
+        server.enqueue(json("""{"page_count":3}"""))
+
+        assertEquals(3, api.pdfInfo(7).pageCount)
+        assertEquals("/api/v1/files/7/pdf/info", server.takeRequest().path)
+    }
+
+    @Test
     fun createPairingSendsNameAndTvKind() = runTest {
         server.enqueue(json(
             """{"pairing_id":"7d1c0a52-1111-4c4c-9a9a-000000000001","code":"482913","poll_secret":"s3cr3t",""" +

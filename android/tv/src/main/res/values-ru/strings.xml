@@ -40,6 +40,7 @@
     <string name="viewer_ok_to_play">▶  OK — воспроизвести</string>
     <string name="viewer_hint">◀ ▶ листать  ·  OK сведения  ·  ▼ слайд-шоу</string>
     <string name="viewer_cannot_show">Не удаётся показать этот файл</string>
+    <string name="pdf_hint">◀ ▶ страницы  ·  OK сведения</string>
     <string name="slideshow_empty">Здесь нет фотографий</string>
     <string name="slideshow_paused">Пауза  ·  ◀ ▶ листать  ·  OK продолжить</string>
     <string name="player_resume">Продолжаем с %1$s</string>

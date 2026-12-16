@@ -12,6 +12,7 @@ import com.familyarchive.core.update.updateController
 import com.familyarchive.tv.auth.SessionManager
 import com.familyarchive.tv.auth.SharedPrefsProfileStore
 import com.familyarchive.tv.data.TvDatabase
+import com.familyarchive.tv.net.archiveImageLoader
 import com.familyarchive.tv.net.tvHttpClient
 import com.familyarchive.tv.pairing.PairingFlow
 import com.familyarchive.tv.player.PlaybackPositions
@@ -30,10 +31,7 @@ class TvGraph(context: Context) {
     val sessions: SessionManager by lazy { SessionManager(tokens, SharedPrefsProfileStore(context)) { ApiFactory.create(it, http) } }
 
     /** Thumbnails and photos share [http], so they carry the token (archive only) and notice revocation. */
-    val imageLoader: ImageLoader = ImageLoader.Builder(context)
-        .okHttpClient(http)
-        .crossfade(true)
-        .build()
+    val imageLoader: ImageLoader = archiveImageLoader(context, http)
 
     /** Work that must finish even when its screen is gone (saving a resume position on Back). */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

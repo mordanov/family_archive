@@ -48,6 +48,9 @@ interface ArchiveApi {
     @POST("auth/pairings/{id}/poll")
     suspend fun pollPairing(@Path("id") pairingId: String, @Body body: PairingPollDto): Response<PairingPollResultDto>
 
+    @GET("files/{id}/pdf/info")
+    suspend fun pdfInfo(@Path("id") fileId: Long): PdfInfoDto
+
     @GET("files/{id}/stream-url")
     suspend fun streamUrl(@Path("id") fileId: Long): StreamUrlDto
 

@@ -98,5 +98,5 @@ class Browser(private val api: ArchiveApi, private val root: suspend () -> Crumb
         _state.update { if (it.path == path) change(it) else it }
     }
 
-    private fun FolderListingDto.mediaOnly() = files.filter { it.isMedia() }
+    private fun FolderListingDto.mediaOnly() = files.filter { it.isMedia() || it.isPdf() }
 }

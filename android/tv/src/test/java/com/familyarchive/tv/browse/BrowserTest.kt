@@ -34,10 +34,10 @@ class BrowserTest {
     @After fun tearDown() { server.shutdown() }
 
     @Test
-    fun rootShowsFoldersThenImagesAndVideosOnly() = runTest {
+    fun rootShowsFoldersThenImagesVideosAndPdfsOnly() = runTest {
         server.enqueue(jsonResponse(listingJson(
             folders = listOf(folderJson(2, "Kids")),
-            files = listOf(fileJson(11, "beach.jpg"), fileJson(12, "clip.mp4", "video/mp4"), fileJson(13, "notes.pdf", "application/pdf")),
+            files = listOf(fileJson(11, "beach.jpg"), fileJson(12, "clip.mp4", "video/mp4"), fileJson(13, "notes.pdf", "application/pdf"), fileJson(14, "readme.txt", "text/plain")),
         )))
 
         browser.reload()
@@ -46,7 +46,7 @@ class BrowserTest {
         assertEquals("/api/v1/folders/1/children", server.takeRequest().path)
         assertEquals(listOf(home), state.path)
         assertEquals(listOf("Kids"), state.folders.map { it.name })
-        assertEquals(listOf("beach.jpg", "clip.mp4"), state.media.map { it.name })
+        assertEquals(listOf("beach.jpg", "clip.mp4", "notes.pdf"), state.media.map { it.name })
         assertFalse(state.loading)
         assertNull(state.error)
     }

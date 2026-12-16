@@ -12,6 +12,9 @@ sealed interface Screen {
     /** Photo viewer over a grid's loaded images and videos, opened at [index]. */
     data class Viewer(val items: List<FileDto>, val index: Int) : Screen
 
+    /** A PDF read page by page. */
+    data class Pdf(val file: FileDto) : Screen
+
     data class Player(val file: FileDto) : Screen
 
     /** Slideshow over the images of [items], starting at [start] (or the first image after it). */

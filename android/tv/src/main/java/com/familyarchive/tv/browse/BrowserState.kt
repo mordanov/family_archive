@@ -8,7 +8,7 @@ import com.familyarchive.tv.net.RequestError
 data class Crumb(val id: Long, val name: String)
 
 /**
- * The open folder: sub-folders first, then its images/videos (other files are hidden on the TV).
+ * The open folder: sub-folders first, then its images/videos/PDFs (other files are hidden on the TV).
  * [focusKey] names the tile to focus once the listing is shown ([folderKey]/[mediaKey]); null = first tile.
  * [path] is empty until the root folder is known.
  */
@@ -38,4 +38,5 @@ fun mediaKey(id: Long) = "m$id"
 
 fun FileDto.isImage() = contentType.startsWith("image/")
 fun FileDto.isVideo() = contentType.startsWith("video/")
+fun FileDto.isPdf() = contentType.equals("application/pdf", ignoreCase = true)
 fun FileDto.isMedia() = isImage() || isVideo()

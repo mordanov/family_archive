@@ -54,6 +54,9 @@ data class FileDto(
 )
 
 @Serializable
+data class PdfInfoDto(@SerialName("page_count") val pageCount: Int)
+
+@Serializable
 data class UploadInitDto(val action: String, val upload: UploadDto? = null, val file: FileDto? = null)
 
 @Serializable

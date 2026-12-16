@@ -21,6 +21,8 @@ import com.familyarchive.tv.auth.AuthState
 import com.familyarchive.tv.auth.Session
 import com.familyarchive.tv.browse.BrowseScreen
 import com.familyarchive.tv.browse.BrowseViewModel
+import com.familyarchive.tv.browse.isMedia
+import com.familyarchive.tv.browse.isPdf
 import com.familyarchive.tv.browse.isVideo
 import com.familyarchive.tv.browse.mediaKey
 import com.familyarchive.tv.frame.PhotoFrameScreen
@@ -30,6 +32,7 @@ import com.familyarchive.tv.player.PlayerScreen
 import com.familyarchive.tv.recent.RecentScreen
 import com.familyarchive.tv.recent.RecentViewModel
 import com.familyarchive.tv.slideshow.SlideshowScreen
+import com.familyarchive.tv.viewer.PdfViewerScreen
 import com.familyarchive.tv.viewer.PhotoViewerScreen
 import com.familyarchive.tv.viewer.StreamUrls
 
@@ -65,7 +68,11 @@ private fun SignedIn(graph: TvGraph, session: Session) {
 
     fun openMedia(items: List<FileDto>, file: FileDto) {
         nav = if (file.isVideo()) nav.open(Screen.Player(file))
-        else nav.open(Screen.Viewer(items, items.indexOf(file).coerceAtLeast(0)))
+        else if (file.isPdf()) nav.open(Screen.Pdf(file))
+        else {
+            val photos = items.filter { it.isMedia() } // PDFs open on their own screen
+            nav.open(Screen.Viewer(photos, photos.indexOf(file).coerceAtLeast(0)))
+        }
     }
 
     when (val top = nav.top) {
@@ -107,6 +114,7 @@ private fun SignedIn(graph: TvGraph, session: Session) {
             onClose = { close(it) },
         )
         is Screen.Player -> PlayerScreen(graph, top.file, streamUrls, onClose = { close(top.file) })
+        is Screen.Pdf -> PdfViewerScreen(session.api, session.baseUrl, top.file, onClose = { close(top.file) })
         is Screen.Slideshow -> SlideshowScreen(top.items, top.start, streamUrls, onClose = { close(it) })
         Screen.PhotoFrame -> {
             BackHandler { close(null) }

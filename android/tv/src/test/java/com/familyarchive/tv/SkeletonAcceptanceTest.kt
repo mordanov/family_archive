@@ -67,7 +67,7 @@ class SkeletonAcceptanceTest {
         assertEquals(server.url("/api/v1/").toString(), session.baseUrl)
         assertEquals(listOf(Crumb(1, "Home")), browser.state.value.path)
         assertEquals(listOf("Kids"), browser.state.value.folders.map { it.name })
-        assertEquals(listOf("beach.jpg"), browser.state.value.media.map { it.name })
+        assertEquals(listOf("beach.jpg", "notes.pdf"), browser.state.value.media.map { it.name })
         assertEquals("https://s3.example/b/k?sig=abc", url)
 
         val expected = listOf(
