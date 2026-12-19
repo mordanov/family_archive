@@ -1,8 +1,10 @@
-import { api } from './client'
-import type { Folder, FolderDetail, FolderListing } from '@/types/api'
+import { api, apiBase } from './client'
+import type { Folder, FolderDetail, FolderListing, FolderStats } from '@/types/api'
 
 export const foldersApi = {
   detail: (id: number) => api<FolderDetail>(`/folders/${id}`),
+  stats: (id: number) => api<FolderStats>(`/folders/${id}/stats`),
+  downloadUrl: (id: number) => `${apiBase}/folders/${id}/download`,
   children: (id: number) => api<FolderListing>(`/folders/${id}/children`),
   create: (parent_id: number, name: string) =>
     api<Folder>('/folders', { method: 'POST', json: { parent_id, name } }),

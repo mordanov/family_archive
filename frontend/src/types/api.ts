@@ -11,6 +11,10 @@ export interface Folder {
   updated_at: string
 }
 
+/** A listed sub-folder: [folder_count]/[file_count] are its direct (non-recursive) contents. */
+export interface FolderWithCounts extends Folder { folder_count: number; file_count: number }
+export interface FolderStats { file_count: number; total_bytes: number }
+
 export interface FileItem {
   id: number
   uuid: string
@@ -27,7 +31,7 @@ export interface FileItem {
 
 export interface Breadcrumb { id: number; name: string }
 export interface FolderDetail { folder: Folder; breadcrumb: Breadcrumb[] }
-export interface FolderListing { folders: Folder[]; files: FileItem[]; next_cursor: string | null }
+export interface FolderListing { folders: FolderWithCounts[]; files: FileItem[]; next_cursor: string | null }
 
 export interface UploadPartInfo { part_number: number; size: number; etag: string }
 export interface UploadServerState {

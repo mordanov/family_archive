@@ -23,6 +23,8 @@ interface UIState {
   setNewFolderOpen: (v: boolean) => void
   renameTarget: { kind: 'file' | 'folder'; item: FileItem | Folder } | null
   setRenameTarget: (t: UIState['renameTarget']) => void
+  downloadFolderTarget: { id: number; name: string } | null
+  setDownloadFolderTarget: (t: UIState['downloadFolderTarget']) => void
   shareTarget: { kind: 'file' | 'folder'; id: number; name: string } | null
   setShareTarget: (t: UIState['shareTarget']) => void
 }
@@ -107,6 +109,8 @@ export const useUI = create<UIState>((set) => ({
   setNewFolderOpen: (v) => set({ newFolderOpen: v }),
   renameTarget: null,
   setRenameTarget: (t) => set({ renameTarget: t }),
+  downloadFolderTarget: null,
+  setDownloadFolderTarget: (t) => set({ downloadFolderTarget: t }),
   shareTarget: null,
   setShareTarget: (t) => set({ shareTarget: t }),
 }))

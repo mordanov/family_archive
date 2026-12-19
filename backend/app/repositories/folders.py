@@ -6,7 +6,7 @@ from sqlalchemy.orm import aliased
 
 from app.core.errors import Conflict, NotFound
 from app.core.time import utcnow
-from app.models import Folder
+from app.models import File, Folder
 
 ROOT_ID = 1
 
@@ -185,3 +185,55 @@ async def breadcrumb(db: AsyncSession, folder_id: int) -> list[Folder]:
     out.reverse()
     return out
 
+
+
+async def child_counts(db: AsyncSession, folder_ids: list[int]) -> dict[int, tuple[int, int]]:
+    """{folder_id: (direct sub-folders, direct files)} for [folder_ids], ignoring deleted ones."""
+    if not folder_ids:
+        return {}
+    counts = {i: (0, 0) for i in folder_ids}
+    sub = await db.execute(
+        select(Folder.parent_id, func.count()).where(Folder.parent_id.in_(folder_ids), Folder.deleted_at.is_(None)).group_by(Folder.parent_id)
+    )
+    for pid, n in sub:
+        counts[pid] = (n, 0)
+    files = await db.execute(
+        select(File.folder_id, func.count()).where(File.folder_id.in_(folder_ids), File.deleted_at.is_(None)).group_by(File.folder_id)
+    )
+    for fid, n in files:
+        counts[fid] = (counts[fid][0], n)
+    return counts
+
+
+async def subtree_stats(db: AsyncSession, root_id: int) -> tuple[int, int]:
+    """(file count, total bytes) of the non-deleted files under [root_id], recursively."""
+    tree = subtree_cte(root_id)
+    res = await db.execute(
+        select(func.count(File.id), func.coalesce(func.sum(File.size_bytes), 0))
+        .where(File.folder_id.in_(select(tree.c.id)), File.deleted_at.is_(None))
+    )
+    count, total = res.one()
+    return int(count), int(total)
+
+
+async def subtree_files(db: AsyncSession, root_id: int) -> list[tuple[str, File]]:
+    """[(path relative to [root_id], file)] of every non-deleted file under it; paths use "/"."""
+    tree = subtree_cte(root_id)
+    ids = [r[0] for r in await db.execute(select(tree.c.id))]
+    folders = {f.id: f for f in (await db.execute(select(Folder).where(Folder.id.in_(ids)))).scalars()}
+
+    def rel(folder_id: int) -> str:
+        parts: list[str] = []
+        while folder_id != root_id:
+            parts.append(folders[folder_id].name)
+            folder_id = folders[folder_id].parent_id  # type: ignore[assignment]
+        return "/".join(reversed(parts))
+
+    files = (await db.execute(
+        select(File).where(File.folder_id.in_(ids), File.deleted_at.is_(None)).order_by(File.folder_id, func.lower(File.name))
+    )).scalars()
+    out = []
+    for f in files:
+        prefix = rel(f.folder_id)
+        out.append((f"{prefix}/{f.name}" if prefix else f.name, f))
+    return out

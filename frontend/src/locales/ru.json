@@ -118,7 +118,23 @@
     "noSubfolders": "В этой папке нет подпапок.",
     "bulkMoved": "Перемещено папок: {{count}}.",
     "bulkMoveFailed": "Не удалось переместить папок: {{count}}.",
-    "bulkMoveProtected": "Пропущено папок (цель — сама папка/дочерняя): {{count}}."
+    "bulkMoveProtected": "Пропущено папок (цель — сама папка/дочерняя): {{count}}.",
+    "emptyLabel": "Пусто",
+    "countFolders_one": "{{count}} папка",
+    "countFolders_few": "{{count}} папки",
+    "countFolders_many": "{{count}} папок",
+    "countFolders_other": "{{count}} папок",
+    "countFiles_one": "{{count}} файл",
+    "countFiles_few": "{{count}} файла",
+    "countFiles_many": "{{count}} файлов",
+    "countFiles_other": "{{count}} файлов",
+    "downloadTitle": "Скачать {{name}}",
+    "downloadCounting": "Подсчёт файлов…",
+    "downloadEmpty": "В этой папке нет файлов для скачивания.",
+    "downloadConfirm_one": "Скачать {{count}} файл — {{size}}?",
+    "downloadConfirm_few": "Скачать {{count}} файла — {{size}}?",
+    "downloadConfirm_many": "Скачать {{count}} файлов — {{size}}?",
+    "downloadConfirm_other": "Скачать {{count}} файлов — {{size}}?"
   },
   "file": {
     "file": "Файл",
@@ -129,7 +145,7 @@
     "size": "Размер",
     "created": "Создано",
     "updated": "Обновлено",
-    "download": "Загрузить",
+    "download": "Скачать",
     "share": "Поделиться",
     "preview": "Просмотр",
     "bulkMove": "Переместить выбранные",
@@ -269,4 +285,3 @@
     "genericError": "Непредвиденная ошибка. Попробуйте снова."
   }
 }
-

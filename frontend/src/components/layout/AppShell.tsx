@@ -5,6 +5,7 @@ import { UploadQueue } from '@/components/upload/UploadQueue'
 import { Toaster } from 'react-hot-toast'
 import { RenameDialog } from '@/components/dialogs/RenameDialog'
 import { ShareDialog } from '@/components/dialogs/ShareDialog'
+import { FolderDownloadDialog } from '@/components/dialogs/FolderDownloadDialog'
 
 export function AppShell() {
   return (
@@ -19,6 +20,7 @@ export function AppShell() {
       <UploadQueue />
       <RenameDialog />
       <ShareDialog />
+      <FolderDownloadDialog />
       <Toaster position="bottom-center" toastOptions={{ style: { background: 'rgb(var(--surface))', color: 'rgb(var(--ink))', border: '1px solid rgb(var(--surface-strong))', borderRadius: '12px' } }} />
     </div>
   )

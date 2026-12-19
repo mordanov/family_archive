@@ -2,14 +2,16 @@ import { useNavigate } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Folder as FolderIcon, FileIcon, Image as ImgIcon, Video, Music, FileArchive, Pencil, Share2, Trash2, SlidersHorizontal } from 'lucide-react'
-import type { FileItem, Folder } from '@/types/api'
+import type { TFunction } from 'i18next'
+import { Folder as FolderIcon, FileIcon, Image as ImgIcon, Video, Music, FileArchive, Pencil, Share2, Trash2, SlidersHorizontal, Download } from 'lucide-react'
+import type { FileItem, Folder, FolderWithCounts } from '@/types/api'
 import { formatBytes, formatDate } from '@/lib/formatters'
 import { classifyMime } from '@/lib/mime'
 import { copyAsync, quickFileLink, quickFolderLinks } from '@/lib/quickShare'
 import { mapErrorToI18n } from '@/i18n/errors'
 import { filesApi } from '@/api/files'
 import { foldersApi } from '@/api/folders'
+import { startDownload } from '@/lib/download'
 import { useUI } from '@/stores/uiStore'
 import { useSelection } from '@/stores/selectionStore'
 import toast from 'react-hot-toast'
@@ -22,6 +24,16 @@ function kindIcon(file: FileItem) {
   if (k === 'audio') return <Music size={18} className={cls} />
   if (k === 'zip') return <FileArchive size={18} className={cls} />
   return <FileIcon size={18} className={cls} />
+}
+
+/** "3 folders · 12 files" (direct contents), "Empty", or the plain "Folder" when the server sent no counts. */
+function folderContents(t: TFunction, f: Partial<FolderWithCounts>): string {
+  if (f.folder_count === undefined || f.file_count === undefined) return t('folder.typeLabel')
+  if (f.folder_count === 0 && f.file_count === 0) return t('folder.emptyLabel')
+  return [
+    f.folder_count > 0 ? t('folder.countFolders', { count: f.folder_count }) : '',
+    f.file_count > 0 ? t('folder.countFiles', { count: f.file_count }) : '',
+  ].filter(Boolean).join(' • ')
 }
 
 interface RowProps {
@@ -40,6 +52,7 @@ export function Row({ kind, item, parentId, viewMode, showFileCheckbox = false, 
   const qc = useQueryClient()
   const setRename = useUI((s) => s.setRenameTarget)
   const setShare = useUI((s) => s.setShareTarget)
+  const setDownloadFolder = useUI((s) => s.setDownloadFolderTarget)
   const setPreview = useUI((s) => s.setPreviewFileId)
   const sel = useSelection()
   const isFolder = kind === 'folder'
@@ -160,7 +173,7 @@ export function Row({ kind, item, parentId, viewMode, showFileCheckbox = false, 
       <div className={`min-w-0 ${isGrid ? 'px-1 pb-1' : 'flex-1'}`}>
         <div className="truncate text-sm font-medium text-ink">{item.name || t('navigation.home')}</div>
         <div className="truncate text-xs text-ink-muted">
-          {isFolder ? t('folder.typeLabel') : `${formatBytes((item as FileItem).size_bytes)} • ${(item as FileItem).content_type}`}
+          {isFolder ? folderContents(t, item as FolderWithCounts) : `${formatBytes((item as FileItem).size_bytes)} • ${(item as FileItem).content_type}`}
           {isGrid && ` • ${formatDate(item.updated_at)}`}
         </div>
       </div>
@@ -171,6 +184,13 @@ export function Row({ kind, item, parentId, viewMode, showFileCheckbox = false, 
         <button className="icon-btn" title={t('folder.rename')}
           onClick={(e) => { e.stopPropagation(); setRename({ kind, item }) }}
         ><Pencil size={15} /></button>
+        <button className="icon-btn" title={t('file.download')}
+          onClick={(e) => {
+            e.stopPropagation()
+            if (isFolder) setDownloadFolder({ id: item.id, name: item.name })
+            else startDownload(filesApi.downloadUrl(item.id))
+          }}
+        ><Download size={15} /></button>
         <button className="icon-btn" title={isFolder ? t('share.quickFolder') : t('share.quickFile')}
           onClick={(e) => { e.stopPropagation(); void quickShare() }}
         ><Share2 size={15} /></button>

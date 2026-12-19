@@ -141,3 +141,20 @@ async def _read_central_directory(file: File) -> tuple[bytes, int]:
     cd_data = await object_store.get_range_bytes(file.s3_key, cd_offset, cd_offset + cd_size - 1)
     return cd_data, cd_offset
 
+
+
+async def stream_zip(entries: list[tuple[str, datetime, int, str]]):
+    """ZIP of [(path in archive, modified, size, S3 key)], produced chunk by chunk. Not compressed (media already is)."""
+    from stream_zip import ZIP_AUTO, async_stream_zip
+
+    async def members():
+        for path, modified, size, key in entries:
+            async def chunks(key=key):
+                iterator, _ = await object_store.get_object_stream(key)
+                async for chunk in iterator:
+                    yield chunk
+
+            yield path, modified, 0o600, ZIP_AUTO(size, level=0), chunks()
+
+    async for chunk in async_stream_zip(members()):
+        yield chunk

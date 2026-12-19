@@ -79,8 +79,22 @@ class FilePatch(BaseModel):
     folder_id: int | None = None
 
 
+class FolderWithCounts(FolderOut):
+    """A listed sub-folder with its direct (non-recursive) content counts."""
+
+    folder_count: int = 0
+    file_count: int = 0
+
+
+class FolderStats(BaseModel):
+    """Recursive totals under a folder."""
+
+    file_count: int
+    total_bytes: int
+
+
 class FolderListing(BaseModel):
-    folders: list[FolderOut]
+    folders: list[FolderWithCounts]
     files: list[FileOut]
     next_cursor: str | None = None
 

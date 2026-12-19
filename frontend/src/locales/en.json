@@ -118,7 +118,17 @@
     "noSubfolders": "No subfolders in this location.",
     "bulkMoved": "Moved folders: {{count}}.",
     "bulkMoveFailed": "Failed to move folders: {{count}}.",
-    "bulkMoveProtected": "Skipped folders (target is self/descendant): {{count}}."
+    "bulkMoveProtected": "Skipped folders (target is self/descendant): {{count}}.",
+    "emptyLabel": "Empty",
+    "countFolders_one": "{{count}} folder",
+    "countFolders_other": "{{count}} folders",
+    "countFiles_one": "{{count}} file",
+    "countFiles_other": "{{count}} files",
+    "downloadTitle": "Download {{name}}",
+    "downloadCounting": "Counting files…",
+    "downloadEmpty": "This folder has no files to download.",
+    "downloadConfirm_one": "Download {{count}} file — {{size}}?",
+    "downloadConfirm_other": "Download {{count}} files — {{size}}?"
   },
   "file": {
     "file": "File",
@@ -269,4 +279,3 @@
     "genericError": "Unexpected error. Please try again."
   }
 }
-
