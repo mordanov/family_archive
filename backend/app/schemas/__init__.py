@@ -93,6 +93,12 @@ class FolderStats(BaseModel):
     total_bytes: int
 
 
+class BundleOut(BaseModel):
+    folder_id: int
+    bundle_id: uuid_lib.UUID
+    files: list[FileOut]
+
+
 class FolderListing(BaseModel):
     folders: list[FolderWithCounts]
     files: list[FileOut]

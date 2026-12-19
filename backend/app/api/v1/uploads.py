@@ -7,7 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import CurrentUser, require_csrf
 from app.core.config import settings
-from app.core.errors import TooLarge
+from app.auth.api_key import check_api_key
+from app.core.errors import BadRequest, TooLarge
 from app.db.session import get_db
 from app.schemas import (
     UploadCompleteOut,
@@ -16,10 +17,19 @@ from app.schemas import (
     UploadOut,
     UploadPartInfo,
     FileOut,
+    BundleOut,
 )
+from app.repositories import files as files_repo
+from app.repositories import folders as folders_repo
 from app.services import upload_service
+from app.utils.filenames import sanitize_name
+from app.utils.ratelimit import RateLimiter
 
 router = APIRouter()
+
+# Counts only WRONG sortout keys per IP; a blocked IP is refused even with the right key.
+_sortout_limiter = RateLimiter(settings.MAX_LOGIN_ATTEMPTS_PER_15MIN, 900)
+_bundle_limiter = RateLimiter(settings.MAX_LOGIN_ATTEMPTS_PER_15MIN, 900)
 
 
 def _ip(r: Request) -> str | None:
@@ -94,8 +104,7 @@ async def sortout(
     db: AsyncSession = Depends(get_db),
 ):
     """Single-shot upload for the file-uploader bot; authenticated via X-API-Key header."""
-    if not settings.SORTOUT_API_KEY or request.headers.get("X-API-Key") != settings.SORTOUT_API_KEY:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
+    check_api_key(request, settings.SORTOUT_API_KEY, _sortout_limiter, "sortout")
 
     body = await file.read()
     filename = file.filename or "upload"
@@ -129,6 +138,58 @@ async def sortout(
         db, upload_id=up.id, user_id=settings.SORTOUT_USER_ID, ip=ip
     )
     return FileOut.model_validate(completed)
+
+
+@router.put("/bundle/{bundle_id}", response_model=BundleOut)
+async def put_bundle(
+    bundle_id: uuid_lib.UUID,
+    request: Request,
+    files: list[UploadFile],
+    db: AsyncSession = Depends(get_db),
+):
+    """Set the files of one bundle: sub-folder `<bundle_id>` of BUNDLE_PARENT_FOLDER_ID gets exactly these files.
+
+    Machine-to-machine (X-API-Key, internal network only). Repeating the call overwrites: same-name files are
+    replaced whatever their size, files missing from the new set go to the trash.
+    Not transactional across S3 and the DB: a failure part-way leaves old versions in the trash; repeat the call.
+    """
+    check_api_key(request, settings.BUNDLE_API_KEY, _bundle_limiter, "bundle")
+    if not files:
+        raise BadRequest("At least one file is required")
+    if len(files) > settings.BUNDLE_MAX_FILES:
+        raise BadRequest(f"At most {settings.BUNDLE_MAX_FILES} files per bundle")
+    names = [sanitize_name(f.filename or "") for f in files]
+    if len({n.lower() for n in names}) != len(names):
+        raise BadRequest("Duplicate file names in one bundle")
+
+    user_id, ip = settings.BUNDLE_USER_ID, (request.client.host if request.client else None)
+    name = str(bundle_id)
+    folder = next((f for f in await folders_repo.list_children(db, settings.BUNDLE_PARENT_FOLDER_ID) if f.name.lower() == name), None)
+    if folder is None:
+        folder = await folders_repo.create(db, settings.BUNDLE_PARENT_FOLDER_ID, name, user_id)
+
+    done = []
+    for upload, file_name in zip(files, names):
+        body = await upload.read()
+        existing = await files_repo.get_by_name(db, folder.id, file_name)
+        if existing is not None:  # replace even when the size is equal (init_upload would skip that)
+            await files_repo.soft_delete(db, existing)
+        up = await upload_service.init_upload(
+            db, user_id=user_id, folder_id=folder.id, filename=file_name, size_bytes=len(body),
+            content_type=upload.content_type or "application/octet-stream", ip=ip,
+        )
+        chunk = settings.CHUNK_SIZE_BYTES
+        for i in range(up.total_parts):
+            await upload_service.receive_part(
+                db, upload_id=up.id, user_id=user_id, part_number=i + 1, body=body[i * chunk : (i + 1) * chunk]
+            )
+        done.append(await upload_service.complete_upload(db, upload_id=up.id, user_id=user_id, ip=ip))
+
+    kept = {f.id for f in done}
+    for stale in await files_repo.list_in_folder(db, folder.id):
+        if stale.id not in kept:
+            await files_repo.soft_delete(db, stale)
+    return BundleOut(folder_id=folder.id, bundle_id=bundle_id, files=[FileOut.model_validate(f) for f in done])
 
 
 @router.delete("/{upload_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_csrf)])

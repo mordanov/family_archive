@@ -15,6 +15,15 @@ class RateLimiter:
         self._events: dict[str, deque[float]] = defaultdict(deque)
         self._lock = Lock()
 
+    def is_blocked(self, key: str) -> bool:
+        """True when [key] already used up its events in the window (records nothing)."""
+        now = time.monotonic()
+        with self._lock:
+            q = self._events[key]
+            while q and q[0] < now - self.window:
+                q.popleft()
+            return len(q) >= self.max
+
     def check(self, key: str) -> None:
         now = time.monotonic()
         with self._lock:

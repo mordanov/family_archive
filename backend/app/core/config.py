@@ -65,6 +65,12 @@ class Settings(BaseSettings):
     SORTOUT_API_KEY: str = ""
     SORTOUT_USER_ID: int = 1  # DB user that owns files uploaded via the bot
 
+    # Bundle API (PUT /uploads/bundle/{uuid}): another internal app sets a folder's files in one call.
+    BUNDLE_API_KEY: str = ""  # empty = endpoint disabled
+    BUNDLE_USER_ID: int = 1  # DB user that owns the uploaded files
+    BUNDLE_PARENT_FOLDER_ID: int = 1  # bundles live in sub-folders of this folder
+    BUNDLE_MAX_FILES: int = 100
+
     # Misc
     LOG_LEVEL: str = "INFO"
     ENV: str = "production"
