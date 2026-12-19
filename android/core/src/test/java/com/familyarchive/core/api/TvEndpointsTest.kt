@@ -27,6 +27,19 @@ class TvEndpointsTest {
         MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody(body)
 
     @Test
+    fun fileMetaReadsVideoFactsAndIgnoresTheRest() = runTest {
+        server.enqueue(json("""{"size_bytes":5,"duration":83.5,"video_codec":"h264","width":1920,"height":1080,"audio_codec":"aac","bit_rate":9}"""))
+
+        val meta = api.fileMeta(4)
+
+        assertEquals("/api/v1/files/4/meta", server.takeRequest().path)
+        assertEquals(83.5, meta.duration!!, 0.0)
+        assertEquals("h264", meta.videoCodec)
+        assertEquals("aac", meta.audioCodec)
+        assertEquals(1920, meta.width)
+    }
+
+    @Test
     fun pdfInfoReadsPageCount() = runTest {
         server.enqueue(json("""{"page_count":3}"""))
 

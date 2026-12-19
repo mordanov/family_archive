@@ -43,6 +43,7 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
+import com.familyarchive.core.api.ArchiveApi
 import com.familyarchive.core.api.FileDto
 import com.familyarchive.core.api.FolderDto
 import com.familyarchive.tv.R
@@ -57,11 +58,14 @@ private const val COLUMNS = 5
 fun TileGrid(
     state: BrowserState,
     baseUrl: String,
+    api: ArchiveApi,
     onTileFocused: (Int) -> Unit,
     onOpenFolder: (FolderDto) -> Unit,
     onOpenMedia: (FileDto) -> Unit,
 ) {
     val gridState = rememberLazyGridState()
+    var infoFile by remember { mutableStateOf<FileDto?>(null) }
+    infoFile?.let { FileInfoPanel(api, it, onDismiss = { infoFile = null }) }
     val target = state.focusKey?.let(state::indexOfKey)?.takeIf { it >= 0 } ?: 0
     // One focus request per shown folder / restored tile; page appends keep the user's focus.
     var pendingFocus by remember(state.path, state.focusKey) { mutableStateOf(true) }
@@ -90,6 +94,8 @@ fun TileGrid(
                 onFocusRequested = { pendingFocus = false },
                 onFocused = { onTileFocused(i) },
                 onClick = { onOpenMedia(file) },
+                onLongClick = { infoFile = file },
+                caption = file.name,
             ) { MediaTile(file, baseUrl) }
         }
     }
@@ -101,17 +107,31 @@ private fun Tile(
     onFocusRequested: () -> Unit,
     onFocused: () -> Unit,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    caption: String? = null,
     content: @Composable () -> Unit,
 ) {
     val requester = remember { FocusRequester() }
-    Card(
-        onClick = onClick,
-        modifier = Modifier
-            .aspectRatio(16f / 9f)
-            .focusRequester(requester)
-            .onFocusChanged { if (it.isFocused) onFocused() },
-    ) {
-        Box(Modifier.fillMaxSize()) { content() }
+    Column {
+        Card(
+            onClick = onClick,
+            onLongClick = onLongClick,
+            modifier = Modifier
+                .aspectRatio(16f / 9f)
+                .focusRequester(requester)
+                .onFocusChanged { if (it.isFocused) onFocused() },
+        ) {
+            Box(Modifier.fillMaxSize()) { content() }
+        }
+        if (caption != null) {
+            Text(
+                caption,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp),
+            )
+        }
     }
     if (requestFocus) {
         LaunchedEffect(Unit) {
@@ -144,13 +164,8 @@ private fun MediaTile(file: FileDto, baseUrl: String) {
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            Text(
-                file.name,
-                modifier = Modifier.align(Alignment.Center).padding(12.dp),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
+            // No thumbnail: the caption under the tile carries the name.
+            Text(if (file.isPdf()) "📄" else "🖼", fontSize = 40.sp, modifier = Modifier.align(Alignment.Center))
         }
         if (file.isVideo()) {
             Image(

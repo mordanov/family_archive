@@ -53,6 +53,16 @@ data class FileDto(
     @SerialName("created_at") val createdAt: String? = null,
 )
 
+/** The few `files/{id}/meta` fields the TV shows for a video; the server sends more (and EXIF for photos). */
+@Serializable
+data class FileMetaDto(
+    val duration: Double? = null,
+    @SerialName("video_codec") val videoCodec: String? = null,
+    @SerialName("audio_codec") val audioCodec: String? = null,
+    val width: Int? = null,
+    val height: Int? = null,
+)
+
 @Serializable
 data class PdfInfoDto(@SerialName("page_count") val pageCount: Int)
 

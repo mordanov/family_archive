@@ -93,13 +93,14 @@ private fun SignedIn(graph: TvGraph, session: Session) {
                 Section.Folders -> BrowseScreen(
                     browse,
                     session.baseUrl,
+                    session.api,
                     onOpenMedia = { openMedia(browse.state.value.media, it) },
                     onSlideshow = { media -> nav = nav.open(Screen.Slideshow(media, 0)) },
                     guest = profile?.isGuest == true,
                 )
                 Section.Recent -> {
                     BackHandler { nav = nav.show(Section.Folders) }
-                    RecentScreen(recent, session.baseUrl, onOpenMedia = { openMedia(recent.state.value.media, it) })
+                    RecentScreen(recent, session.baseUrl, session.api, onOpenMedia = { openMedia(recent.state.value.media, it) })
                 }
             }
         }

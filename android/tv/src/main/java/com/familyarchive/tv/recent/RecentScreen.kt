@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.familyarchive.core.api.ArchiveApi
 import com.familyarchive.core.api.FileDto
 import com.familyarchive.tv.browse.TileGrid
 import com.familyarchive.tv.browse.mediaKey
@@ -16,7 +17,7 @@ import com.familyarchive.tv.viewer.CenteredMessage
 
 /** The newest images and videos of the whole archive. */
 @Composable
-fun RecentScreen(vm: RecentViewModel, baseUrl: String, onOpenMedia: (FileDto) -> Unit) {
+fun RecentScreen(vm: RecentViewModel, baseUrl: String, api: ArchiveApi, onOpenMedia: (FileDto) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val error = state.error
     when {
@@ -25,6 +26,7 @@ fun RecentScreen(vm: RecentViewModel, baseUrl: String, onOpenMedia: (FileDto) ->
         else -> TileGrid(
             state,
             baseUrl,
+            api,
             onTileFocused = vm::onTileFocused,
             onOpenFolder = {},
             onOpenMedia = { file ->

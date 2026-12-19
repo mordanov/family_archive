@@ -40,6 +40,12 @@
     <string name="viewer_ok_to_play">▶  OK — воспроизвести</string>
     <string name="viewer_hint">◀ ▶ листать  ·  OK сведения  ·  ▼ слайд-шоу</string>
     <string name="viewer_cannot_show">Не удаётся показать этот файл</string>
+    <string name="info_duration">Длительность: %1$s</string>
+    <string name="info_video">Видео: %1$s</string>
+    <string name="info_audio">Аудио: %1$s</string>
+    <string name="info_pages">Страниц: %1$d</string>
+    <string name="info_no_details">Нет данных</string>
+    <string name="info_close">Закрыть</string>
     <string name="pdf_hint">◀ ▶ страницы  ·  OK сведения</string>
     <string name="slideshow_empty">Здесь нет фотографий</string>
     <string name="slideshow_paused">Пауза  ·  ◀ ▶ листать  ·  OK продолжить</string>

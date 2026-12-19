@@ -22,6 +22,7 @@ import androidx.tv.material3.Button
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.familyarchive.core.api.ArchiveApi
 import com.familyarchive.core.api.FileDto
 import com.familyarchive.tv.R
 import com.familyarchive.tv.ui.ErrorPanel
@@ -36,6 +37,7 @@ import com.familyarchive.tv.viewer.CenteredMessage
 fun BrowseScreen(
     vm: BrowseViewModel,
     baseUrl: String,
+    api: ArchiveApi,
     onOpenMedia: (FileDto) -> Unit,
     onSlideshow: (List<FileDto>) -> Unit,
     guest: Boolean = false,
@@ -69,6 +71,7 @@ fun BrowseScreen(
             else -> TileGrid(
                 state,
                 baseUrl,
+                api,
                 onTileFocused = vm::onTileFocused,
                 onOpenFolder = vm::open,
                 onOpenMedia = { file ->

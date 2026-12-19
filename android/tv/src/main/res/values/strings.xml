@@ -50,6 +50,12 @@
     <string name="viewer_ok_to_play">▶  OK to play</string>
     <string name="viewer_hint">◀ ▶ browse  ·  OK info  ·  ▼ slideshow</string>
     <string name="viewer_cannot_show">Cannot show this file</string>
+    <string name="info_duration">Duration: %1$s</string>
+    <string name="info_video">Video: %1$s</string>
+    <string name="info_audio">Audio: %1$s</string>
+    <string name="info_pages">Pages: %1$d</string>
+    <string name="info_no_details">No details</string>
+    <string name="info_close">Close</string>
     <string name="pdf_hint">◀ ▶ pages  ·  OK info</string>
     <string name="slideshow_empty">No photos here</string>
     <string name="slideshow_paused">Paused  ·  ◀ ▶ browse  ·  OK resume</string>
