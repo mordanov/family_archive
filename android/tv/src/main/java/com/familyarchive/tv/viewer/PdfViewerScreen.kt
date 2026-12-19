@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -71,6 +72,7 @@ fun PdfViewerScreen(api: ArchiveApi, baseUrl: String, file: FileDto, onClose: ()
 private fun PdfPageView(baseUrl: String, file: FileDto, count: Int) {
     var pages by remember(file.id, count) { mutableStateOf(PdfPages(count)) }
     var failed by remember(file.id, pages.index) { mutableStateOf(false) }
+    var zoom by remember(file.id) { mutableStateOf(PdfZoom()) }
     val focus = remember { FocusRequester() }
     val context = LocalContext.current
 
@@ -86,10 +88,22 @@ private fun PdfPageView(baseUrl: String, file: FileDto, count: Int) {
             .focusable()
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                val step = PdfZoom.PAN_STEP
                 when (event.key) {
-                    Key.DirectionRight -> { pages = pages.next(); true }
-                    Key.DirectionLeft -> { pages = pages.previous(); true }
-                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { pages = pages.toggleInfo(); true }
+                    Key.DirectionRight -> {
+                        if (zoom.panning) zoom = zoom.pan(step, 0f) else { pages = pages.next(); zoom = zoom.newPage() }
+                        true
+                    }
+                    Key.DirectionLeft -> {
+                        if (zoom.panning) zoom = zoom.pan(-step, 0f) else { pages = pages.previous(); zoom = zoom.newPage() }
+                        true
+                    }
+                    Key.DirectionUp -> { zoom = if (zoom.panning) zoom.pan(0f, -step) else zoom.zoomIn(); true }
+                    Key.DirectionDown -> { zoom = if (zoom.panning) zoom.pan(0f, step) else zoom.zoomOut(); true }
+                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                        if (zoom.zoomed) zoom = zoom.togglePan() else pages = pages.toggleInfo()
+                        true
+                    }
                     else -> false
                 }
             },
@@ -103,10 +117,15 @@ private fun PdfPageView(baseUrl: String, file: FileDto, count: Int) {
                 contentDescription = "${file.name} ${pages.label}",
                 contentScale = ContentScale.Fit,
                 onError = { failed = true },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = zoom.scale
+                    scaleY = zoom.scale
+                    translationX = -zoom.panX * size.width
+                    translationY = -zoom.panY * size.height
+                },
             )
         }
-        if (pages.showInfo) {
+        if (pages.showInfo || zoom.zoomed) {
             Column(
                 Modifier
                     .align(Alignment.BottomStart)
@@ -116,8 +135,16 @@ private fun PdfPageView(baseUrl: String, file: FileDto, count: Int) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(file.name, style = MaterialTheme.typography.titleLarge)
-                Text(pages.label, style = MaterialTheme.typography.bodyLarge)
-                Text(stringResource(R.string.pdf_hint), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    if (zoom.zoomed) "${pages.label}  ·  ${(zoom.scale * 100).toInt()}%" else pages.label,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                val hint = when {
+                    zoom.panning -> R.string.pdf_hint_pan
+                    zoom.zoomed -> R.string.pdf_hint_zoomed
+                    else -> R.string.pdf_hint
+                }
+                Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

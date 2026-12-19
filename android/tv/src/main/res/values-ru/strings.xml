@@ -46,7 +46,9 @@
     <string name="info_pages">Страниц: %1$d</string>
     <string name="info_no_details">Нет данных</string>
     <string name="info_close">Закрыть</string>
-    <string name="pdf_hint">◀ ▶ страницы  ·  OK сведения</string>
+    <string name="pdf_hint">◀ ▶ страницы  ·  ▲ ▼ масштаб  ·  OK сведения</string>
+    <string name="pdf_hint_zoomed">▲ ▼ масштаб  ·  ◀ ▶ страницы  ·  OK двигать</string>
+    <string name="pdf_hint_pan">◀ ▶ ▲ ▼ двигать  ·  OK готово</string>
     <string name="slideshow_empty">Здесь нет фотографий</string>
     <string name="slideshow_paused">Пауза  ·  ◀ ▶ листать  ·  OK продолжить</string>
     <string name="player_resume">Продолжаем с %1$s</string>

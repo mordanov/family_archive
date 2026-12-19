@@ -56,7 +56,9 @@
     <string name="info_pages">Pages: %1$d</string>
     <string name="info_no_details">No details</string>
     <string name="info_close">Close</string>
-    <string name="pdf_hint">◀ ▶ pages  ·  OK info</string>
+    <string name="pdf_hint">◀ ▶ pages  ·  ▲ ▼ zoom  ·  OK info</string>
+    <string name="pdf_hint_zoomed">▲ ▼ zoom  ·  ◀ ▶ pages  ·  OK move</string>
+    <string name="pdf_hint_pan">◀ ▶ ▲ ▼ move  ·  OK done</string>
     <string name="slideshow_empty">No photos here</string>
     <string name="slideshow_paused">Paused  ·  ◀ ▶ browse  ·  OK resume</string>
     <string name="player_resume">Starting from %1$s</string>
