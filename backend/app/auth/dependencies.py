@@ -41,6 +41,8 @@ GUEST_ROUTES = frozenset({
     "/api/v1/files/{file_id}/stream-url",
     "/api/v1/files/{file_id}/thumbnail",
     "/api/v1/files/{file_id}/poster",
+    "/api/v1/files/{file_id}/pdf/info",
+    "/api/v1/files/{file_id}/pdf/page/{page_num}",
     "/api/v1/media/recent",
     "/api/v1/media/random",
 })

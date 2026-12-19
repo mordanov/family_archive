@@ -254,9 +254,12 @@ async def test_guest_file_access_follows_folder(client, tree):
     # A file in a sibling/ancestor/trashed folder must not open a door to that folder.
     for key in ("sibling_file", "outside_file", "trashed_file"):
         fid = tree[key]
-        for suffix in ("", "/stream-url", "/thumbnail", "/poster"):
+        for suffix in ("", "/stream-url", "/thumbnail", "/poster", "/pdf/info", "/pdf/page/0"):
             r = await client.get(f"/api/v1/files/{fid}{suffix}", headers=g)
             assert r.status_code == 404, (key, suffix, r.status_code)
+    # PDF routes are open to a guest inside the subtree (404 here = the fake file is not a PDF, not a refusal).
+    for suffix in ("/pdf/info", "/pdf/page/0"):
+        assert (await client.get(f"/api/v1/files/{tree['root_file']}{suffix}", headers=g)).status_code != 403, suffix
     assert (await client.get(f"/api/v1/folders/{tree['sibling']}/children", headers=g)).status_code == 404
     assert (await client.get("/api/v1/files/999999999", headers=g)).status_code == 404
 
