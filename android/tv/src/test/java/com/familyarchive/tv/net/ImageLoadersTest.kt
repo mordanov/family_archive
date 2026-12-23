@@ -23,4 +23,18 @@ class ImageLoadersTest {
         assertEquals(1_073_741_824L, cache.maxSize)
         assertTrue(cache.directory.toString().startsWith(context.cacheDir.path))
     }
+
+    @Test
+    fun cacheIsWipedOnlyWhenPreviousStartDidNotFinish() {
+        val dir = context.cacheDir.resolve("image_cache").apply { mkdirs() }
+        val file = dir.resolve("x").apply { writeText("data") }
+        val marker = context.filesDir.resolve("image_cache.starting").apply { delete() }
+
+        resetCacheIfLastStartCrashed(context) // clean previous run: keep
+        assertTrue(file.exists())
+
+        resetCacheIfLastStartCrashed(context) // marker left behind: wipe
+        assertTrue(!file.exists())
+        marker.delete()
+    }
 }
